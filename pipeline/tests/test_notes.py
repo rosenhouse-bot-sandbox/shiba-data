@@ -9,7 +9,8 @@ PAGES = {81: "Dental services\nAnnual maximum $1,000 for preventive and comprehe
 
 
 def task():
-    return notes.task("Included Dental", "What the column shows.", "Plan A", "PREV $0; max $1,000/year", [(EOC, PAGES)])
+    return notes.task("Included Dental", "What the column shows.", "Plan A", "PREV $0; max $1,000/year", [(EOC, PAGES)],
+                      notes.VERSIONS[1]["prompt"])
 
 
 class TaskTest(unittest.TestCase):
@@ -18,6 +19,15 @@ class TaskTest(unittest.TestCase):
         for part in ("Included Dental", "What the column shows.", "Plan A", "PREV $0; max $1,000/year",
                      "## Document 1: EOC", "=====PAGE 81=====", "Annual maximum $1,000"):
             self.assertIn(part, text)
+
+
+class PromptTest(unittest.TestCase):
+    def test_version_2_asks_only_for_what_is_particular_to_the_plan(self):
+        first = notes.task("L", "A.", "P", "V", [(EOC, PAGES)], notes.VERSIONS[1]["prompt"])
+        second = notes.task("L", "A.", "P", "V", [(EOC, PAGES)], notes.VERSIONS[2]["prompt"])
+        self.assertNotIn("particular to this plan", first)
+        self.assertIn("particular to this plan", second)
+        self.assertEqual(notes.VERSIONS[2]["columns"], notes.VERSIONS[1]["columns"])
 
 
 class SpannedTest(unittest.TestCase):

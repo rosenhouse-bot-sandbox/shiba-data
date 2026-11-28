@@ -6,8 +6,10 @@ import eoc, extract, fields, present, sheets
 NOTES = "generated/notes.csv"
 VERSIONS = {
     0: dict(columns=()),
-    1: dict(columns=(("dvha", "F_dental"),), model=("claude-opus-5-5", "high")),
+    1: dict(columns=(("dvha", "F_dental"),), model=("claude-opus-5-5", "high"), prompt="notes_prompt.md"),
 }
+# Version 1 noted 35 of 39 cells, often with what most plans share.
+VERSIONS[2] = dict(VERSIONS[1], prompt="notes_prompt_2.md")
 KINDS = ("caveat", "question")
 MIN_WORDS = 3
 DOCUMENT_NAMES = {"EOC": "EOC", "SB": "SB", "RIDER": "Rider", "DENTAL": "Dental Benefit Details"}
@@ -37,9 +39,9 @@ def spanned(pages):
     return out + [pages[-1] + 1]
 
 
-def task(label, about, plan_name, value, docs):
-    """docs: [(doc, {page: text})] in the order the reply numbers them."""
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "notes_prompt.md")) as f:
+def task(label, about, plan_name, value, docs, prompt):
+    """docs: [(doc, {page: text})] in the order the reply numbers them. prompt names the template."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), prompt)) as f:
         text = f.read()
     for k, v in dict(LABEL=label, ABOUT=about, PLAN=plan_name, VALUE=value).items():
         text = text.replace("{" + k + "}", v)
@@ -111,7 +113,8 @@ def ask(data, texts, work, answer, version, present_version, on_page):
                 pages[doc["id"]] = eoc.Doc(texts, doc["id"]).pages("layout")
             shown = spanned({int(f["page"]) for f in cited if f["doc_sha"] == sha})
             docs.append((doc, {p: pages[doc["id"]][p] for p in shown if p in pages[doc["id"]]}))
-        text = task(fields.labels(sheet)[column], fields.ABOUT[sheet, column], plan_rows[plan_id]["plan_name"], value, docs)
+        text = task(fields.labels(sheet)[column], fields.ABOUT[sheet, column], plan_rows[plan_id]["plan_name"], value, docs,
+                    version["prompt"])
         tasks.append((key, docs, text))
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
