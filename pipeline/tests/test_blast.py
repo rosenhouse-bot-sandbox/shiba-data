@@ -76,7 +76,7 @@ class MainTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             data, work = pathlib.Path(tmp, "data"), pathlib.Path(tmp, "work")
             (data / "answers").mkdir(parents=True)
-            (data / "steps.json").write_text(json.dumps({"document_facts": 21, "present": 16}))
+            (data / "steps.json").write_text(json.dumps({"document_facts": 21, "present": 16, "notes": 0}))
             for key in saved:
                 ask.write(f"{data}/answers/{key}.json", {"reply": "[]"})
 

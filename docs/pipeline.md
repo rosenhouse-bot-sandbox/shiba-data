@@ -345,6 +345,8 @@ main,H2923-009-0,I_outpatient_surgery,question,"At an ambulatory surgical center
 
 Each comment's `cell` column holds the value it explains. A test fails once the cell shows another value, so the comment gets rewritten or deleted.
 
+These notes should come from a model step instead. `pipeline/notes.py` has Claude read each cell of a version's columns with the pages the cell cites, and write one note or none to `generated/notes.csv`. A note stays only if its quote is on its page. The pinned version, 0, writes no notes, and the site does not show them yet.
+
 Claude sessions also list, in `note_facts.csv`, the cell's cited facts that each note is about. A note about something the cell does not cite gets no rows. A test fails if a note's cell stops citing one of its facts.
 
 ```

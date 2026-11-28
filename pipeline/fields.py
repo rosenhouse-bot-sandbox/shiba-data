@@ -193,7 +193,7 @@ ABOUT = {
     ("dvha", "E_optional_packages"): "The cell lists optional benefit packages a member can buy, with their monthly premiums.",
     ("dvha", "F_dental"): "The cell shows the plan's dental benefit, and any optional dental rider's. "
                           "PREV is preventive care, such as cleanings. COMP is comprehensive care, such as fillings and crowns. "
-                          "\"max\" is the yearly limit the plan pays.",
+                          "\"max\" is the yearly limit the plan pays. OON is out of network.",
     ("dvha", "G_vision"): "The cell shows routine eye exams and the eyewear allowance.",
     ("dvha", "H_hearing"): "The cell shows routine hearing exams and hearing aids, priced per aid or as an allowance.",
     ("dvha", "I_alt_care_otc_travel"): "The cell shows acupuncture, chiropractic, naturopathy, massage, fitness, telehealth, "

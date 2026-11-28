@@ -26,6 +26,7 @@ import blobs  # noqa: E402
 import document_facts  # noqa: E402
 import eoc  # noqa: E402
 import fetch_docs  # noqa: E402
+import notes  # noqa: E402
 import sheets  # noqa: E402
 import present  # noqa: E402
 import reach  # noqa: E402
@@ -35,7 +36,7 @@ import years  # noqa: E402
 
 CMS = ("landscape", "pbp")
 FACTS = "machine/document_facts.csv"
-STEPS = {"document_facts": document_facts.VERSIONS, "present": present.VERSIONS}
+STEPS = {"document_facts": document_facts.VERSIONS, "present": present.VERSIONS, "notes": notes.VERSIONS}
 
 
 def get(url, path):
@@ -150,12 +151,15 @@ def asker(mode, data, work, versions, candidate):
         return None
     if "document_facts@" not in candidate:
         return ask.api()
+    if "notes@" in candidate:
+        raise SystemExit("A notes candidate cannot run with a document_facts candidate, whose guard knows only its readers.")
     return reach.Guard(ask.api(), data, work, STEPS["document_facts"][versions["document_facts"]])
 
 
 def model_steps(data, texts, work, answer, versions):
     document_facts.step(data, texts, f"{work}/facts", answer, versions["document_facts"], present_version=versions["present"])
     present.write(data, versions["present"])
+    notes.step(data, texts, f"{work}/notes", answer, versions["notes"], versions["present"])
 
 
 def run_tests(kind, candidate):

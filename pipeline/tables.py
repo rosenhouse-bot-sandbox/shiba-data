@@ -16,6 +16,7 @@ import sys
 
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
 import blobs  # noqa: E402
+import notes  # noqa: E402
 import run  # noqa: E402
 import sheets  # noqa: E402
 import steps  # noqa: E402
@@ -24,7 +25,7 @@ import years  # noqa: E402
 
 WRITES = ("generated/plans.csv", "generated/landscape_reads.csv", "generated/documents.csv", "generated/pbp_facts.csv",
           "generated/cms_sources.csv", run.FACTS, *(f"generated/{name}" for name in sheets.SHEETS.values()),
-          sheets.PRESENTED, sheets.CAVEATS)
+          sheets.PRESENTED, sheets.CAVEATS, notes.NOTES)
 
 
 def pins(gen, work):

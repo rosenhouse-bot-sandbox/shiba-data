@@ -91,19 +91,27 @@ class AnswersTest(unittest.TestCase):
 
 
 class StepsTest(unittest.TestCase):
-    def test_presents_the_facts_its_reviewer_checked(self):
+    def test_presents_the_facts_its_reviewer_checked_then_notes_the_cells(self):
         order = []
         with mock.patch.object(run.document_facts, "step",
                                lambda data, texts, work, answer, version, present_version: order.append((work, version, present_version))), \
-             mock.patch.object(run.present, "write", lambda data, version: order.append(("present", version))):
-            run.model_steps("data", "texts", "work", None, {"document_facts": 3, "present": 4})
-        self.assertEqual(order, [("work/facts", 3, 4), ("present", 4)])
+             mock.patch.object(run.present, "write", lambda data, version: order.append(("present", version))), \
+             mock.patch.object(run.notes, "step",
+                               lambda data, texts, work, answer, version, present_version: order.append((work, version, present_version))):
+            run.model_steps("data", "texts", "work", None, {"document_facts": 3, "present": 4, "notes": 5})
+        self.assertEqual(order, [("work/facts", 3, 4), ("present", 4), ("work/notes", 5, 4)])
 
     def test_knows_every_pinned_step(self):
         self.assertEqual(set(run.STEPS), set(json.loads((years.data_dir(years.LIVE) / "steps.json").read_text())))
 
 
 class AskerTest(unittest.TestCase):
+    def test_a_notes_candidate_cannot_run_with_a_document_facts_candidate(self):
+        with mock.patch.object(run.ask, "api", lambda: "api"):
+            self.assertEqual(run.asker("api", "data", "work", {"document_facts": 21}, "notes@1"), "api")
+            with self.assertRaises(SystemExit):
+                run.asker("api", "data", "work", {"document_facts": 23}, "document_facts@23,notes@1")
+
     def test_a_document_facts_candidate_asks_only_about_its_targets(self):
         with mock.patch.object(run.ask, "api", lambda: "api"):
             self.assertIsNone(run.asker("replay", "data", "work", {"document_facts": 23}, "document_facts@23"))

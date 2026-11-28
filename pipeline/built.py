@@ -21,7 +21,7 @@ TESTS = HERE / "tests"
 # What a replay writes into data/<year>.
 OUTPUTS = ("machine/document_facts.csv", "generated/plans.csv", "generated/documents.csv", "generated/landscape_reads.csv",
            "generated/pbp_facts.csv", "generated/cms_sources.csv", "generated/presented.csv", "generated/caveats.csv",
-           "generated/main_chart.csv", "generated/dvha.csv")
+           "generated/main_chart.csv", "generated/dvha.csv", "generated/notes.csv")
 # What each run reads from earlier runs.
 RUN_STATE = ("answers", "evaluations/imaging/answers")
 
