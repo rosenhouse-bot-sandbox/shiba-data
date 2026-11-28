@@ -13,6 +13,7 @@ data/*/generated/main_chart.csv
 data/*/generated/dvha.csv
 data/*/generated/presented.csv
 data/*/generated/caveats.csv
+data/*/generated/notes.csv
 _tables/
 # pipeline/store.py pulls these from the packs that data/<year>/lock.json pins.
 data/*/answers/
