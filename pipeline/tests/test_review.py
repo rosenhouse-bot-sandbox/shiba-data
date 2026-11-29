@@ -49,6 +49,26 @@ class ToReviewTest(unittest.TestCase):
         cited, uncited = fact(), fact(benefit="radiation_therapy", amount="$2")
         self.assertEqual(review.to_review(DATA, [cited, uncited], HELD), [cited])
 
+    def test_reviews_a_fact_that_only_a_caveat_cites(self):
+        anyone = fact("H2923-001-0", benefit="dental", network="any", covered_by="supplemental", cost_kind="covered",
+                      amount="", condition="any licensed dentist")
+        self.assertIn(anyone, review.to_review(DATA, committed_facts() + [anyone], 39))
+        self.assertNotIn(anyone, review.to_review(DATA, committed_facts() + [anyone], 38))
+
+    def test_reviews_the_facts_that_caveats_cite_since_version_39(self):
+        ppo = [f for f in committed_facts() if f["plan_id"] == "H2056-003-0" and f["network"] == "out"
+               and f["cost_kind"] == "not_covered" and "PPO" in f["quotes"]]
+        self.assertTrue(set(map(review.row, ppo)) & review.cited(DATA, committed_facts(), 39))
+        self.assertFalse(set(map(review.row, ppo)) & review.cited(DATA, committed_facts(), 38))
+
+    def test_reviews_every_fact_a_caveat_would_cite_on_its_own(self):
+        rider = fact("H2406-070-0", benefit="dental", covered_by="supplemental", cost_kind="covered", amount="",
+                     package="Platinum Dental Rider", condition="replaces included dental")
+        anyone = dict(rider, network="any", package="", condition="any licensed dentist")
+        anyone["fact_id"] = present.facts.fact_id(anyone)
+        cited = review.cited(DATA, committed_facts() + [rider, anyone], 39)
+        self.assertLessEqual({review.row(rider), review.row(anyone)}, cited)
+
     def test_reviews_a_duplicated_fact_once(self):
         self.assertEqual(review.to_review(DATA, [fact(), fact()], HELD), [fact()])
 

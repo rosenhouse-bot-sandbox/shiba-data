@@ -564,6 +564,23 @@ class StepTest(StepsTest):
                          {g: plans for g, plans in v35["recheck"].items() if g not in v36["targets"]})
         self.assertIn("There is no coinsurance or copayment", v36["recheck_plan_notes"]["dental"]["H1372-003-0"])
 
+    def test_version_41_points_second_dental_readers_to_what_a_plans_dental_notes_name(self):
+        v40, v41 = document_facts.VERSIONS[40], document_facts.VERSIONS[41]
+        changed = dict(recheck=None, recheck_plan_notes=None, targets=None)
+        self.assertEqual(dict(v41, **changed), dict(v40, **changed))
+        targets = v41["targets"]["dental"]
+        self.assertEqual(set(v41["targets"]), {"dental"})
+        self.assertLessEqual(set(targets), set(v41["recheck"]["dental"]))
+        self.assertEqual(dict(v41["recheck"], dental=None), dict(v40["recheck"], dental=None))
+        self.assertEqual(dict(v41["recheck_plan_notes"], dental=None), dict(v40["recheck_plan_notes"], dental=None))
+        notes, earlier = v41["recheck_plan_notes"]["dental"], v40["recheck_plan_notes"]["dental"]
+        self.assertEqual({p: n for p, n in notes.items() if p not in targets}, {p: n for p, n in earlier.items() if p not in targets})
+        for plan_id in targets:
+            self.assertTrue(notes[plan_id].startswith(earlier.get(plan_id, "")), plan_id)
+        for condition, plan_id in (("replaces included dental", "H2406-070-0"), ("outside deductible and maximum", "H9003-001-0"),
+                                   ("any licensed dentist", "H2923-001-0")):
+            self.assertIn(f"`{condition}`", notes[plan_id])
+
     def test_version_40_shows_the_reviewer_the_dental_benefit_details_note(self):
         self.assertEqual(document_facts.VERSIONS[40], dict(document_facts.VERSIONS[39], reviewer_sees_kinds=True))
 

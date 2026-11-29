@@ -594,6 +594,39 @@ class CaveatTest(unittest.TestCase):
                   dict(out, source="PBP"), dict(out, benefit="vision")):
             self.assertIsNone(present.ppo_in_name_only("PREV $0; Aetna Dental PPO Network", [], [f]), f)
 
+    def test_names_what_a_plans_dental_notes_say(self):
+        rider = extra("dental", package="Platinum Dental Rider", condition="replaces included dental", page="111")
+        outside = extra("dental", package="Advantage Plus", condition="outside deductible and maximum",
+                        limit="night guards and nitrous oxide", page="109")
+        anyone = extra("dental", network="any", condition="any licensed dentist", page="62")
+        self.assertEqual(present.dental_notes("", [], [rider]), (
+            "EOC page 111 says the Platinum Dental Rider replaces the plan's included dental benefit instead of adding "
+            "to it.", rider))
+        self.assertEqual(present.dental_notes("", [], [outside]), (
+            "EOC page 109 says the Advantage Plus dental deductible and maximum do not apply to night guards and "
+            "nitrous oxide.", outside))
+        self.assertEqual(present.dental_notes("", [], [anyone]), (
+            "EOC page 62 says members can use their dental benefit with any licensed dentist.", anyone))
+        self.assertEqual(present.dental_notes("", [], [anyone, rider])[1], anyone)
+        self.assertEqual(present.dental_notes("", [], [anyone, rider])[0].count(" says "), 2)
+
+    def test_no_dental_note_from_another_benefit_a_cms_fact_or_a_fact_without_its_detail(self):
+        rider = extra("dental", package="Platinum Dental Rider", condition="replaces included dental")
+        for f in (dict(rider, benefit="vision"), dict(rider, source="PBP"), dict(rider, package=""),
+                  dict(rider, condition="rider"), dict(rider, cost_kind="not_covered"),
+                  extra("dental", package="Advantage Plus", condition="outside deductible and maximum"),
+                  extra("dental", network="in", condition="any licensed dentist")):
+            self.assertIsNone(present.dental_notes("", [], [f]), f)
+
+    def test_version_39_adds_what_a_plans_dental_notes_say_to_its_ppo_caveat(self):
+        anyone = extra("dental", network="any", condition="any licensed dentist")
+        self.assertIsNone(present.caveats("dvha", "F_dental", "", [], 38, [anyone]))
+        self.assertEqual(present.caveats("dvha", "F_dental", "", [], 39, [anyone])[1], anyone)
+        out = extra("dental", network="out", cost_kind="not_covered",
+                    quotes='["If you choose a provider outside of the Aetna Dental PPO Network, services will not be covered."]')
+        text, f = present.caveats("dvha", "F_dental", "PREV $0; Aetna Dental PPO Network", [], 39, [anyone, out])
+        self.assertEqual((text.count(" says "), f), (2, out))
+
     def test_version_38_reads_the_plans_facts_for_dental_caveats(self):
         out = extra("dental", network="out", cost_kind="not_covered",
                     quotes='["If you choose a provider outside of the Aetna Dental PPO Network, services will not be covered."]')

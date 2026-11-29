@@ -16,11 +16,12 @@ def row(f):
 
 
 def cited(data, document, version):
-    """The rows of the facts in document that a cell cites in a present version, but for the held cells."""
+    """The rows of the facts in document that a cell or a caveat cites in a present version, but for the held cells."""
     held = present.held(data, version)
     return {row(f) for sheet, (rules, _) in present.SHEETS.items() for column in rules
             for plan_id, got in present.lines(data, column, document, sheet, version).items()
-            if present.cell(sheet, column, plan_id) not in held for _, used in got for f in used}
+            if present.cell(sheet, column, plan_id) not in held for _, used in got for f in used} | {
+        row(f) for f in present.plan_caveat_facts(data, document, version)}
 
 
 def kept(data):
