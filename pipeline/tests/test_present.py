@@ -575,6 +575,38 @@ class CaveatTest(unittest.TestCase):
         self.assertEqual(rows[("H2923-001-0", "K_tests_labs")], "In the labs range, the 20% is for genetic testing (EOC page 86).")
         self.assertRegex(rows[("H9003-006-0", "X_transportation")], r"^EOC page 99 covers this at \$0 only immediately following")
 
+    def test_names_a_dental_ppo_network_that_covers_nothing_outside_it_from_its_fullest_quote(self):
+        value = "PREV $0; no annual max; Aetna Dental PPO Network; no COMP"
+        out = extra("dental.preventive", network="out", cost_kind="not_covered", page="44",
+                    quotes='["If you choose a provider outside of the Aetna Dental PPO Network, services will not be covered."]')
+        cut = dict(out, page="36", quotes='["outside of the Aetna Dental PPO Network, services will not be"]')
+        self.assertEqual(present.ppo_in_name_only(value, [], [cut, out]), (
+            "EOC page 44 says the plan covers no care from dentists outside the Aetna Dental PPO Network, despite the "
+            "network's PPO name.", out))
+
+    def test_no_ppo_caveat_without_a_ppo_network_or_a_first_quote_that_names_it(self):
+        out = extra("dental", network="out", cost_kind="not_covered",
+                    quotes='["If you choose a provider outside of the Aetna Dental PPO Network, services will not be covered."]')
+        self.assertIsNone(present.ppo_in_name_only("PREV $0; HumanaDental Medicare Network", [], [out]))
+        for f in (dict(out, quotes='["Services from an out-of-network dentist are not covered."]'),
+                  dict(out, quotes='["Not covered.", "outside of the Aetna Dental PPO Network"]'), dict(out, network="in"),
+                  dict(out, cost_kind="coinsurance", amount="50%"), dict(out, package="Platinum Dental Rider"),
+                  dict(out, source="PBP"), dict(out, benefit="vision")):
+            self.assertIsNone(present.ppo_in_name_only("PREV $0; Aetna Dental PPO Network", [], [f]), f)
+
+    def test_version_38_reads_the_plans_facts_for_dental_caveats(self):
+        out = extra("dental", network="out", cost_kind="not_covered",
+                    quotes='["If you choose a provider outside of the Aetna Dental PPO Network, services will not be covered."]')
+        value = "PREV $0; Aetna Dental PPO Network"
+        self.assertIsNone(present.caveats("dvha", "F_dental", value, [], 37, [out]))
+        self.assertEqual(present.caveats("dvha", "F_dental", value, [], 38, [out])[1], out)
+
+    @built.check
+    def test_the_aetna_dental_ppo_plans_get_a_caveat(self):
+        rows = {(r["plan_id"], r["column"]): r["comment"] for r in sheets.rows(years.data_dir(YEAR) / sheets.CAVEATS)}
+        for plan_id in ("H2056-003-0", "H2056-018-0"):
+            self.assertIn("covers no care from dentists outside the Aetna Dental PPO Network", rows.get((plan_id, "F_dental"), ""), plan_id)
+
     def test_versions_before_33_write_no_caveats(self):
         ride = extra("extras.transportation", cost_kind="copay", amount="$0", condition="after a hospital stay")
         self.assertEqual(present.caveats("main", "X_transportation", "", [ride], 32), None)

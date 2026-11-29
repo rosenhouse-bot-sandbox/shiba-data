@@ -464,8 +464,10 @@ function openCell(view, sheet, plan, column, cell, at = null) {
   const first = firstSource(view, cell) || { doc: planSb(plan), page: 1, quote: null };
   const doc = plan.docs.find((d) => site.docs[d].kind === at?.kind);
   if (!doc) return openDoc(first.doc, first.page, first.quote, note, cell.cites);
-  const quote = [...cell.cites, cell.comment].find((q) => q?.doc === doc && q.page === at.page)?.quote ?? null;
-  openDoc(doc, at.page, quote, note, cell.cites);
+  // A note can quote a page that no citation of its cell quotes.
+  const quotes = cell.comment ? [...cell.cites, cell.comment] : cell.cites;
+  const quote = quotes.find((q) => q.doc === doc && q.page === at.page)?.quote ?? null;
+  openDoc(doc, at.page, quote, note, quotes);
 }
 
 const newTab = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, text);

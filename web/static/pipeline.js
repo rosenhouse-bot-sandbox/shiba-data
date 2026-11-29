@@ -152,7 +152,7 @@ export const STEPS = [
       paras: [["The verifier rejected the SB's worldwide fact: Medicare doesn't cover care abroad, so it is supplemental. The EOC's fact, already marked supplemental, passed."]] } },
   { id: "column-rules", runs: ["pipeline", "site"], record: "rule", from: "facts", also: ["rules", "cmsFacts"], to: "presented", alsoTo: ["sheet", "caveats"], label: "Apply column rules",
     paras: [["Each column has a rule, written in code from the domain expert's instructions. It takes facts from the ", ["bestSource", "best source"], " and cites their quotes. It writes each value to the sheet and each citation to presented. A line that only CMS data backs has no citation, so a volunteer can't check it."],
-      ["Some rules also write a caveat from the facts a cell cites, such as \"In the labs range, the 20% is for genetic testing.\""]],
+      ["Some rules also write a caveat from the plan's facts, such as \"In the labs range, the 20% is for genetic testing.\""]],
     example: { highlight: { facts: [0, 1, 2, 3], rules: [0, 2], presented: [0, 1, 2], sheet: [0] }, before: "ground $325, air 20%, abroad $325", after: "$325 or 20% | $325",
       paras: [["In the ", ["rule", "Ambulance rule"], ", line 1 takes in-network, Medicare-covered ground and air trips from the EOC. Line 2 takes trips abroad. Each line cites the quotes of the facts it used, so line 1 gets four citations and line 2 one, all from EOC page 46."]] } },
   { id: "write-notes", runs: [], record: "notes", from: "sheet", also: ["presented"], to: "notes", label: "Write notes",
