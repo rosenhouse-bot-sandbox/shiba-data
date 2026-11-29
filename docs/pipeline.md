@@ -322,7 +322,7 @@ main,H1036-153-0,AB_ambulance,2,$325,…H1036153000EOC27pdf,46,Worldwide Coverag
 
 Rules write every value to the sheets, `generated/main_chart.csv` and `generated/dvha.csv`. A line that only CMS facts back has no citation.
 
-Some rules also write a `caveat` from the facts a cell cites, to `generated/caveats.csv`. When only genetic tests give a lab price, the Tests/Labs rule says so:
+Some rules also write a `caveat` from the plan's facts, to `generated/caveats.csv`. When only genetic tests give a lab price, the Tests/Labs rule says so:
 
 ```
 sheet,plan_id,column,kind,comment,pdf_page,quote

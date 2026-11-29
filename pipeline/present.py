@@ -2004,6 +2004,8 @@ VERSIONS[36] = {}
 # Version 37 writes a contradiction note where a main cell lacks a price the final chart shows.
 VERSIONS[37] = {}
 CONTRADICTIONS_SINCE = 37
+# Version 38 notes a dental PPO network that covers no dentist outside it.
+VERSIONS[38] = {}
 # The version that first presents each later column. Earlier versions hold its cells.
 SINCE = {("dvha", "C_premium"): 3, ("dvha", "G_vision"): 4, ("dvha", "H_hearing"): 4, ("dvha", "E_optional_packages"): 5,
          ("dvha", "F_dental"): 6, ("dvha", "I_alt_care_otc_travel"): 6, ("dvha", "J_extra_benefits"): 6,
@@ -2066,6 +2068,27 @@ def conditional(value, cited):
 
 CAVEATS = {("main", "K_tests_labs"): genetic_labs} | {("main", c): conditional for c, r in COLUMNS.items() if getattr(r, "dot", False)}
 
+PPO_NETWORK = re.compile(r"[^;.]*\bPPO\b[^;.]*\bNetwork\b")
+
+
+def ppo_in_name_only(value, cited, found):
+    """Names a dental PPO network that covers no dentist outside it, quoting the longest sentence that says so."""
+    if not (named := PPO_NETWORK.search(value)):
+        return None
+    network = named.group().strip()
+    says = [f for f in found if f["benefit"].split(".")[0] == "dental" and f["network"] == "out"
+            and f["cost_kind"] == "not_covered" and not f["package"] and presents([f])
+            and network in json.loads(f["quotes"])[0]]
+    if not says:
+        return None
+    f = max(says, key=lambda f: len(json.loads(f["quotes"])[0]))
+    return (f"{where_stated(f)} says the plan covers no care from dentists outside the {network}, despite the "
+            "network's PPO name."), f
+
+
+# Templates that also read the plan's facts, each with the version that first uses it.
+PLAN_CAVEATS = {("dvha", "F_dental"): (38, ppo_in_name_only)}
+
 
 TOKEN = re.compile(r"\$[\d,]+(?:\.\d+)?|\d+%")
 
@@ -2104,10 +2127,13 @@ def contradiction(column, value, chart_value, cited):
     return None
 
 
-def caveats(sheet, column, value, cited, version):
-    """(text, fact) explaining a line from the facts it cites, or None."""
+def caveats(sheet, column, value, cited, version, found=()):
+    """(text, fact) explaining a line from the facts it cites or, for PLAN_CAVEATS, from all the plan's facts found."""
     template = CAVEATS.get((sheet, column)) if version >= CAVEATS_SINCE else None
-    return template(value, cited) if template else None
+    if template:
+        return template(value, cited)
+    since, template = PLAN_CAVEATS.get((sheet, column), (None, None))
+    return template(value, cited, found) if template and version >= since else None
 
 
 def presented_lines(data, version=None):
@@ -2155,11 +2181,12 @@ def caveat_rows(data, version=None):
         return dict(zip(("sheet", "plan_id", "column"), key), kind=kind, comment=text,
                     url=url[f["doc_sha"]], pdf_page=f["page"], quote=json.loads(f["quotes"])[0])
     out, cells = {}, collections.defaultdict(lambda: ([], []))
+    found = plan_facts(data) if version >= min(since for since, _ in PLAN_CAVEATS.values()) else {}
     for sheet, plan_id, column, _, value, cited in presented_lines(data, version):
         key = (sheet, plan_id, column)
         cells[key][0].append(value)
         cells[key][1].extend(f for f in cited if presents([f]))
-        if got := caveats(sheet, column, value, cited, version):
+        if got := caveats(sheet, column, value, cited, version, found.get(plan_id, ())):
             text, f = got
             if key in out:
                 out[key]["comment"] += " " + text
