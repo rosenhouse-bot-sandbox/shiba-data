@@ -2006,6 +2006,9 @@ VERSIONS[37] = {}
 CONTRADICTIONS_SINCE = 37
 # Version 38 notes a dental PPO network that covers no dentist outside it.
 VERSIONS[38] = {}
+# Version 39 notes a dental rider that replaces the included benefit, services outside the maximum, and an allowance
+# for any licensed dentist.
+VERSIONS[39] = {}
 # The version that first presents each later column. Earlier versions hold its cells.
 SINCE = {("dvha", "C_premium"): 3, ("dvha", "G_vision"): 4, ("dvha", "H_hearing"): 4, ("dvha", "E_optional_packages"): 5,
          ("dvha", "F_dental"): 6, ("dvha", "I_alt_care_otc_travel"): 6, ("dvha", "J_extra_benefits"): 6,
@@ -2086,8 +2089,32 @@ def ppo_in_name_only(value, cited, found):
             "network's PPO name."), f
 
 
+DENTAL_NOTES = {
+    "replaces included dental": lambda f: f"the {f['package']} replaces the plan's included dental benefit instead of "
+                                          "adding to it",
+    "outside deductible and maximum": lambda f: f"the {f['package']} dental deductible and maximum do not apply to "
+                                                f"{f['limit']}",
+    "any licensed dentist": lambda f: "members can use their dental benefit with any licensed dentist"}
+DENTAL_NOTE_NEEDS = {"replaces included dental": ("package",), "outside deductible and maximum": ("package", "limit"),
+         "any licensed dentist": ()}
+
+
+def dental_notes(value, cited, found):
+    """Says what the plan's dental facts note: a rider that replaces the included benefit, services outside the maximum,
+    or an allowance for any licensed dentist."""
+    said = {}
+    for f in found:
+        if (f["benefit"] == "dental" and f["cost_kind"] == "covered" and f["condition"] in DENTAL_NOTES
+                and all(f[k] for k in DENTAL_NOTE_NEEDS[f["condition"]]) and presents([f])
+                and (f["condition"] != "any licensed dentist" or f["network"] == "any")):
+            said.setdefault(f["condition"], f)
+    if not said:
+        return None
+    return " ".join(f"{where_stated(f)} says {DENTAL_NOTES[c](f)}." for c, f in said.items()), next(iter(said.values()))
+
+
 # Templates that also read the plan's facts, each with the version that first uses it.
-PLAN_CAVEATS = {("dvha", "F_dental"): (38, ppo_in_name_only)}
+PLAN_CAVEATS = {("dvha", "F_dental"): ((38, ppo_in_name_only), (39, dental_notes))}
 
 
 TOKEN = re.compile(r"\$[\d,]+(?:\.\d+)?|\d+%")
@@ -2132,8 +2159,9 @@ def caveats(sheet, column, value, cited, version, found=()):
     template = CAVEATS.get((sheet, column)) if version >= CAVEATS_SINCE else None
     if template:
         return template(value, cited)
-    since, template = PLAN_CAVEATS.get((sheet, column), (None, None))
-    return template(value, cited, found) if template and version >= since else None
+    said = [got for since, template in PLAN_CAVEATS.get((sheet, column), ())
+            if version >= since and (got := template(value, cited, found))]
+    return (" ".join(text for text, _ in said), said[0][1]) if said else None
 
 
 def presented_lines(data, version=None):
@@ -2171,6 +2199,27 @@ def citation_rows(data, version=None):
     return sorted(out.values(), key=lambda r: tuple(r.values()))
 
 
+# The reviewer checks the facts that PLAN_CAVEATS cite since version 39.
+REVIEWED_CAVEATS_SINCE = 39
+
+
+def plan_caveat_facts(data, document=None, version=None):
+    """Each fact that a PLAN_CAVEATS template would cite on its own, for the reviewer, but for the held cells.
+    See plan_facts for document."""
+    version = version or current(data)
+    if version < REVIEWED_CAVEATS_SINCE:
+        return []
+    found, held_cells, out = plan_facts(data, document), held(data, version), []
+    for (sheet, column), templates in PLAN_CAVEATS.items():
+        for plan_id, got in lines(data, column, document, sheet, version).items():
+            if cell(sheet, column, plan_id) in held_cells:
+                continue
+            for value, cited in got:
+                out += [f for f in found[plan_id] for since, template in templates
+                        if version >= since and template(value, cited, [f])]
+    return out
+
+
 def caveat_rows(data, version=None):
     """One note row per cell that a caveat or a contradiction of the final chart explains, its texts joined.
     A contradiction comes first, and cites a fact behind the part of the cell it names."""
@@ -2181,7 +2230,7 @@ def caveat_rows(data, version=None):
         return dict(zip(("sheet", "plan_id", "column"), key), kind=kind, comment=text,
                     url=url[f["doc_sha"]], pdf_page=f["page"], quote=json.loads(f["quotes"])[0])
     out, cells = {}, collections.defaultdict(lambda: ([], []))
-    found = plan_facts(data) if version >= min(since for since, _ in PLAN_CAVEATS.values()) else {}
+    found = plan_facts(data) if version >= min(since for templates in PLAN_CAVEATS.values() for since, _ in templates) else {}
     for sheet, plan_id, column, _, value, cited in presented_lines(data, version):
         key = (sheet, plan_id, column)
         cells[key][0].append(value)

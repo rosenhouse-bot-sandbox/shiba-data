@@ -436,3 +436,27 @@ VERSIONS[39] = dict(VERSIONS[38], kinds={"dental": {"DENTAL": BRONZE_DENTAL}},
                     targets={"dental": ("H5439-015-0", "H5439-019-0", "H6815-038-0")})
 # The reviewer of version 39 rejected its Bronze facts without the note its readers saw. Version 40 shows it the note.
 VERSIONS[40] = dict(VERSIONS[39], reviewer_sees_kinds=True)
+RIDER_REPLACES = ("Page {page} of the Evidence of Coverage says the Platinum Dental Rider replaces the plan's included "
+                  "dental benefit instead of adding to it. Quoting the words that say so, give one `dental` "
+                  "`supplemental` `covered` fact with `package` `Platinum Dental Rider` and `condition` "
+                  "`replaces included dental`.")
+OUTSIDE_MAX = ("Page 109 of the Evidence of Coverage says neither the Advantage Plus dental deductible nor its yearly "
+               "maximum applies to night guards and nitrous oxide. Give one `dental` `supplemental` `covered` fact with "
+               "`package` `Advantage Plus`, `condition` `outside deductible and maximum` and `limit` "
+               "`night guards and nitrous oxide`. Start each quote with the service's name, such as `Night guards`, since "
+               "the page says the same sentence about each service.")
+ANY_DENTIST = ("If a page says members can use the dental allowance with any licensed dentist, quote those words in one "
+               "`dental` `supplemental` `covered` fact with `network` `any` and `condition` `any licensed dentist`.")
+DENTAL_NOTES_41 = ({"H2406-070-0": RIDER_REPLACES.format(page=111), "H3805-040-0": RIDER_REPLACES.format(page=102)}
+                   | dict.fromkeys(("H9003-001-0", "H9003-006-0", "H9003-009-0"), OUTSIDE_MAX)
+                   | dict.fromkeys(DEVOTED_REIMBURSED, ANY_DENTIST))
+# Version 41 reads the dental details that plan-specific notes name: a rider that replaces the included benefit,
+# services outside the maximum, and an allowance for any licensed dentist.
+VERSIONS[41] = dict(
+    VERSIONS[40],
+    recheck=VERSIONS[40]["recheck"] | {"dental": VERSIONS[40]["recheck"]["dental"] + tuple(
+        p for p in DENTAL_NOTES_41 if p not in VERSIONS[40]["recheck"]["dental"])},
+    recheck_plan_notes=VERSIONS[40]["recheck_plan_notes"] | {"dental": VERSIONS[40]["recheck_plan_notes"]["dental"] | {
+        p: " ".join(n for n in (VERSIONS[40]["recheck_plan_notes"]["dental"].get(p), note) if n)
+        for p, note in DENTAL_NOTES_41.items()}},
+    targets={"dental": tuple(DENTAL_NOTES_41)})
