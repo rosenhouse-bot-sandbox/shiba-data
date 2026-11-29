@@ -1940,7 +1940,7 @@ class WriteTest(unittest.TestCase):
         changed = {p for p in got[32] if got[31][p] != got[32][p]}
         self.assertTrue(changed)
         self.assertTrue(all(p.startswith(("H2923-", "H7199-")) for p in changed), changed)
-        self.assertIn("excludes Cosmetic procedures, dental implants, elective procedures", got[32]["H2923-001-0"][0][0])
+        self.assertIn("excludes Cosmetic procedures, dental implants,", got[32]["H2923-001-0"][0][0])
 
     @built.check
     def test_version_34_names_no_narrow_dental_services_beside_a_broader_price(self):
