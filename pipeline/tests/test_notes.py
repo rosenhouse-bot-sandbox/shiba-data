@@ -30,6 +30,14 @@ class PromptTest(unittest.TestCase):
         self.assertEqual(notes.VERSIONS[2]["columns"], notes.VERSIONS[1]["columns"])
 
 
+class CellsTest(unittest.TestCase):
+    @built.check
+    def test_version_3_reads_only_its_cells_and_each_cites_a_document(self):
+        v = notes.VERSIONS[3]
+        self.assertEqual((v["prompt"], v["model"]), (notes.VERSIONS[2]["prompt"], notes.VERSIONS[2]["model"]))
+        self.assertEqual(set(notes.cells(DATA, None, v["columns"], v["cells"])), set(v["cells"]))
+
+
 class SpannedTest(unittest.TestCase):
     def test_fills_short_gaps_between_cited_pages_and_adds_the_next_page(self):
         self.assertEqual(notes.spanned({78, 74}), [74, 75, 76, 77, 78, 79])
@@ -88,10 +96,15 @@ class StepTest(unittest.TestCase):
 
     @built.check
     def test_asks_once_per_cell_of_its_columns_and_writes_the_notes_it_can_show(self):
+        for version in (1, 3):
+            with self.subTest(version=version):
+                self.asks_once_per_cell_and_writes_the_notes_it_can_show(version)
+
+    def asks_once_per_cell_and_writes_the_notes_it_can_show(self, version):
         asked = []
 
         def answer(task_dir, model, effort):
-            self.assertEqual((model, effort), notes.VERSIONS[1]["model"])
+            self.assertEqual((model, effort), notes.VERSIONS[version]["model"])
             for name in sorted(n for n in os.listdir(task_dir) if n.endswith(".md")):
                 text = pathlib.Path(task_dir, name).read_text()
                 asked.append(text)
@@ -99,7 +112,7 @@ class StepTest(unittest.TestCase):
                 reply = {"n-0.md": [dict(NOTE, page=int(page), quote=quote)],
                          "n-1.md": [dict(NOTE, page=int(page), quote="not on the page")]}.get(name, [])
                 pathlib.Path(task_dir, name[:-3] + ".json").write_text(json.dumps(reply))
-        cells = notes.cells(DATA, None, notes.VERSIONS[1]["columns"])
+        cells = notes.cells(DATA, None, notes.VERSIONS[version]["columns"], notes.VERSIONS[version].get("cells"))
         with tempfile.TemporaryDirectory() as tmp:
             texts = pathlib.Path(tmp, "texts")
             pages = {}
@@ -111,7 +124,7 @@ class StepTest(unittest.TestCase):
                 (texts / "layout" / f"{doc}.txt").write_text("".join(f"=====PAGE {n}=====\nPage {n} of {doc}\n" for n in numbers))
             out = pathlib.Path(tmp, "notes.csv")
             with contextlib.redirect_stdout(io.StringIO()) as printed:
-                notes.step(DATA, texts, f"{tmp}/work", answer, 1, None, out=out,
+                notes.step(DATA, texts, f"{tmp}/work", answer, version, None, out=out,
                            on_page=lambda doc, page, quote: quote == f"Page {page} of {doc['id']}")
             self.assertEqual(len(asked), len(cells))
             first, second = sorted(cells)[:2]
