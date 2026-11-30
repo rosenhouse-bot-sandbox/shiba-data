@@ -325,7 +325,7 @@ test("a held cell's rule strip says why", () => {
   assert.deepEqual(strip(stepById("column-rules"), held), ["0 facts used, 2 set aside", "held: the EOC and SB disagree"]);
 });
 
-test("every step has a strip for a replayed trace, except Write notes for a cell with no note", () => {
+test("every step has a strip for a replayed trace, except Claude writes notes for a cell with no note", () => {
   assert.deepEqual(STEPS.filter((s) => !strip(s, replay)).map((s) => s.id), ["write-notes"]);
   const noted = { ...replay, notes: { status: "traced", rows: [{ kind: "caveat", comment: "Limits apply." }] } };
   assert.deepEqual(strip(stepById("write-notes"), noted), ["sheet $325 or 20% | $325", "caveat note"]);
