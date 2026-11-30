@@ -102,7 +102,7 @@ class SiteDataTest(unittest.TestCase):
         self.assertIn("lab services", comment["quote"])
 
     def test_comment_kind_is_a_question_caveat_or_contradiction(self):
-        self.assertEqual(self.cell("main", "H2923-009-0", "I_outpatient_surgery")["comment"]["kind"], "question")
+        self.assertEqual(self.cell("dvha", "H9003-001-0", "H_hearing")["comment"]["kind"], "question")
         with tempfile.TemporaryDirectory() as tmp:
             data = data_copy(tmp, [])
             comment = f"sheet,plan_id,column,kind,comment,url,pdf_page,quote\nmain,H6815-038-0,K_tests_labs,{{}},x,{H6815_038_EOC},83,EKGs\n"

@@ -193,7 +193,6 @@ const workList = (lines) => lines.length ? el("ul", { class: "how-details" }, ..
   l.href ? el("a", { href: l.href, target: "_blank", rel: "noopener" }, `${l.text} ↗`) : l.text))) : null;
 
 function runsIn(step) {
-  if (!step.runs.length) return el("p", { class: "how-runs" }, "No workflow runs this step.");
   const named = step.runs.map((id) => {
     const w = WORKFLOWS[id];
     return hint(w.label, el("strong", {}, `${w.label} workflow`), el("span", {}, w.text),

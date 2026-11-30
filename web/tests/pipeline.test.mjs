@@ -141,7 +141,7 @@ test("every step names the workflows that run it", () => {
   assert.deepEqual(Object.fromEntries(STEPS.map((s) => [s.id, s.runs.join(" ")])), {
     "list-plans": "pipeline site", "find-pdfs": "pipeline site", "download": "pipeline", "extract-text": "pipeline site",
     "cms-facts": "pipeline site", "read-facts": "pipeline site", "check-facts": "pipeline site",
-    "column-rules": "pipeline site", "write-notes": "", "publish": "site",
+    "column-rules": "pipeline site", "write-notes": "pipeline site", "publish": "site",
   });
 });
 
@@ -162,7 +162,7 @@ test("a node links to its data where the data has a URL", () => {
     landscape: CMS.Landscape, links: `${blob}/links.csv`, found: `${blob}/found.csv`, pbp: CMS.PBP,
     plans: `#/2027/tables/${SHA}/plans/H1-1-0`, documents: `#/2027/tables/${SHA}/documents/H1-1-0`, checked: `${blob}/generated/documents_checked.csv`, text: null,
     sheet: `#/2027/tables/${SHA}/dvha/H1-1-0`, answers: null, facts: `#/2027/tables/${SHA}/document_facts/H1-1-0`,
-    presented: `#/2027/tables/${SHA}/presented/H1-1-0/dvha/G_vision`, cmsFacts: `#/2027/tables/${SHA}/pbp_facts/H1-1-0`, caveats: `#/2027/tables/${SHA}/caveats/H1-1-0`, notes: `${blob}/comments.csv`, site: "#/2027/dvha/H1-1-0/vision",
+    presented: `#/2027/tables/${SHA}/presented/H1-1-0/dvha/G_vision`, cmsFacts: `#/2027/tables/${SHA}/pbp_facts/H1-1-0`, caveats: `#/2027/tables/${SHA}/caveats/H1-1-0`, notes: `#/2027/tables/${SHA}/notes/H1-1-0`, site: "#/2027/dvha/H1-1-0/vision",
     prompt: `https://github.com/rosenhouse-bot-sandbox/shiba-data/blob/${SHA}/pipeline/fact_prompt.md`,
     rules: `https://github.com/rosenhouse-bot-sandbox/shiba-data/blob/${SHA}/pipeline/present.py`,
   });
@@ -176,9 +176,9 @@ test("without a build, git links go to main and D1 tables have no link", () => {
 
 test("Publish shows the cell's note", () => {
   const t = { ...full, notes: { status: "traced", rows: [{ kind: "caveat", comment: "Limits apply." }] } };
-  const notes = records(stepById("publish"), t).find((r) => r.name === "comments");
+  const notes = records(stepById("publish"), t).find((r) => r.name === "notes");
   assert.deepEqual(notes.rows, [["caveat", "Limits apply."]]);
-  assert.deepEqual(records(stepById("publish"), { ...full, notes: { status: "none", rows: [] } }).find((r) => r.name === "comments").rows, []);
+  assert.deepEqual(records(stepById("publish"), { ...full, notes: { status: "none", rows: [] } }).find((r) => r.name === "notes").rows, []);
 });
 
 test("Apply column rules and Publish show the cell's caveat", () => {
@@ -325,7 +325,7 @@ test("a held cell's rule strip says why", () => {
   assert.deepEqual(strip(stepById("column-rules"), held), ["0 facts used, 2 set aside", "held: the EOC and SB disagree"]);
 });
 
-test("every step has a strip for a replayed trace, except Write notes for a cell with no note", () => {
+test("every step has a strip for a replayed trace, except Claude writes notes for a cell with no note", () => {
   assert.deepEqual(STEPS.filter((s) => !strip(s, replay)).map((s) => s.id), ["write-notes"]);
   const noted = { ...replay, notes: { status: "traced", rows: [{ kind: "caveat", comment: "Limits apply." }] } };
   assert.deepEqual(strip(stepById("write-notes"), noted), ["sheet $325 or 20% | $325", "caveat note"]);

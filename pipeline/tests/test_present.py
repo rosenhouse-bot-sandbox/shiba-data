@@ -2560,6 +2560,13 @@ class StaleCommentsTest(unittest.TestCase):
                          "Rewrite each stale comment for its cell's new value, or delete it, and update its cell column.")
 
 
+class CommentsTest(unittest.TestCase):
+    @built.check
+    def test_comments_say_only_where_the_volunteer_chart_differs(self):
+        kinds = {c["kind"] for c in sheets.rows(years.data_dir(YEAR) / sheets.COMMENTS)}
+        self.assertEqual(kinds, {"contradiction"}, "The notes step writes the other kinds.")
+
+
 class NoteFactsTest(unittest.TestCase):
     def test_a_tag_must_name_a_note_and_a_fact_its_cell_cites(self):
         cell = ("main", "H1036-153-0", "K_tests_labs")

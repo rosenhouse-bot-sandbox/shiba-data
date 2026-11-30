@@ -1006,13 +1006,13 @@ test("pipeline view: a step names the workflows that run it", async () => {
   await page.hover(".how-runs .term");
   assert.match(await page.textContent(".how-runs .term-pop"), /asks Claude for the answers/);
   await page.goto(`${base}#/2027/how/main/H1036-153-0/ambulance/write-notes`);
-  await page.waitForFunction(() => document.querySelector(".how-runs")?.innerText === "No workflow runs this step.");
+  await page.waitForFunction(() => document.querySelector(".how-runs")?.innerText === "Runs in Pipeline and Site");
 });
 
 test("pipeline view: Next steps through the example cell's steps, each showing its input and output rows", async () => {
   await openHow(page, "");
   const labels = [];
-  // The example cell has no note, so Write notes outputs no rows.
+  // The example cell has no note, so Claude writes notes outputs no rows.
   const hasOutputRows = (label) => outputs(STEPS.find((s) => s.label === label)).some((id) => NODES[id].table?.rows.length ?? true);
   for (;;) {
     labels.push(await page.textContent(".how-step"));
@@ -1247,7 +1247,7 @@ test("pipeline view: a cell with no trace says so, and the next step loads it ag
   await fresh.waitForFunction(() => document.querySelector(".how-trace")?.textContent.includes("This build has no trace for this cell."));
   fail = false;
   await fresh.click("a.how-nav[rel=prev]");
-  await fresh.waitForFunction(() => document.querySelector(".how-step")?.textContent === "Write notes");
+  await fresh.waitForFunction(() => document.querySelector(".how-step")?.textContent === "Claude writes notes");
   await fresh.waitForFunction(() => document.querySelector(".how-trace-head")?.textContent.includes("No step touched this cell"));
 });
 
