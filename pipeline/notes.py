@@ -10,16 +10,31 @@ VERSIONS = {
 }
 # Version 1 noted 35 of 39 cells, often with what most plans share.
 VERSIONS[2] = dict(VERSIONS[1], prompt="notes_prompt_2.md")
+# The cells that comments.csv noted.
+COMMENTED = (
+    ("dvha", "H1036-306-0", "F_dental"), ("dvha", "H1036-317-0", "F_dental"), ("dvha", "H1036-323-0", "F_dental"),
+    ("dvha", "H1372-003-0", "F_dental"), ("dvha", "H2001-045-0", "H_hearing"),
+    ("dvha", "H2406-070-0", "E_optional_packages"), ("dvha", "H2406-070-0", "F_dental"),
+    ("dvha", "H2923-009-0", "I_alt_care_otc_travel"), ("dvha", "H3805-040-0", "E_optional_packages"),
+    ("dvha", "H3805-040-0", "F_dental"), ("dvha", "H3805-048-0", "E_optional_packages"),
+    ("dvha", "H5216-048-0", "F_dental"), ("dvha", "H5216-048-0", "I_alt_care_otc_travel"),
+    ("dvha", "H5216-428-2", "F_dental"), ("dvha", "H5439-015-0", "F_dental"), ("dvha", "H5439-015-0", "G_vision"),
+    ("dvha", "H5439-019-0", "F_dental"), ("dvha", "H7006-018-0", "J_extra_benefits"),
+    ("dvha", "H9003-001-0", "H_hearing"), ("main", "H2001-045-0", "M_part_b_drugs"),
+    ("main", "H2923-009-0", "I_outpatient_surgery"), ("main", "H3817-009-1", "K_tests_labs"),
+    ("main", "H7006-018-0", "I_outpatient_surgery"), ("main", "H7006-021-0", "K_tests_labs"))
+VERSIONS[3] = dict(VERSIONS[2], columns=tuple(dict.fromkeys((s, c) for s, _, c in COMMENTED)), cells=COMMENTED)
 KINDS = ("caveat", "question")
 MIN_WORDS = 3
 DOCUMENT_NAMES = {"EOC": "EOC", "SB": "SB", "RIDER": "Rider", "DENTAL": "Dental Benefit Details"}
 
 
-def cells(data, present_version, columns):
-    """{(sheet, plan_id, column): (value, document facts)} of the cells in columns that cite a document."""
+def cells(data, present_version, columns, only=None):
+    """{(sheet, plan_id, column): (value, document facts)} of the cells in columns, or only those in only, that cite a
+    document."""
     out = {}
     for sheet, plan_id, column, _, value, cited in present.presented_lines(data, present_version):
-        if (sheet, column) in columns:
+        if (sheet, column) in columns and (only is None or (sheet, plan_id, column) in only):
             values, facts = out.setdefault((sheet, plan_id, column), ([], []))
             values.append(value)
             facts.extend(f for f in cited if present.presents([f]) and f not in facts)
@@ -104,7 +119,7 @@ def step(data, texts, work, answer, version, present_version, out=None, on_page=
 def ask(data, texts, work, answer, version, present_version, on_page):
     by_sha, plan_rows = documents(data), extract.plans(data)
     pages, tasks = {}, []
-    for key, (value, cited) in sorted(cells(data, present_version, version["columns"]).items()):
+    for key, (value, cited) in sorted(cells(data, present_version, version["columns"], version.get("cells")).items()):
         sheet, plan_id, column = key
         docs = []
         for sha in dict.fromkeys(f["doc_sha"] for f in cited):
