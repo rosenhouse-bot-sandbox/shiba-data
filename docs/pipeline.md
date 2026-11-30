@@ -56,7 +56,7 @@ flowchart TD
   check --> present[7. Rules turn facts into values]
   cmsfacts --> present
   rules[(Rule code in git)] --> present
-  present --> notes[8. Claude sessions write notes]
+  present --> notes[8. Claude writes notes]
   present --> publish[9. Publish the site and Google Sheet]
   notes --> publish
 ```
@@ -331,32 +331,23 @@ main,H2923-001-0,K_tests_labs,caveat,"In the labs range, the 20% is for genetic 
 
 Since present 37, where a main cell lacks a price that SHIBA's final chart, `final_chart.csv`, shows, the rules also write a `contradiction` note, which goes before any caveat.
 
-## 8. Claude sessions write notes
+## 8. Claude writes notes
 
-Some values need explaining that no rule gives. Claude sessions write those notes in pull requests.
+Some values need explaining that no rule gives. `pipeline/notes.py` has Claude Opus read a cell with the pages it cites, and write one note or none to `generated/notes.csv`. Version 3 reads 24 cells. A note stays only if its quote is on its page.
 
-A **note** explains a cell to volunteers. A cell with a note and a rule's caveat shows both. A `caveat`, in lavender, gives a settled detail the value leaves out. A `question`, in yellow, flags something the documents leave unclear. A `contradiction`, in orange, says what the volunteer chart shows and what the documents show where they disagree. `comments.csv`, selected columns:
+A **note** explains a cell to volunteers. A cell with a note and a rule's caveat shows both. A `caveat`, in lavender, gives a settled detail the value leaves out. A `question`, in yellow, flags something the documents leave unclear. A `contradiction`, in orange, says what the volunteer chart shows and what the documents show where they disagree. `generated/notes.csv`, selected columns:
 
 ```
 sheet,plan_id,column,kind,comment,pdf_page,quote
-dvha,H1372-003-0,F_dental,caveat,"EOC page 57 says there is no coinsurance or copayment for supplemental dental benefits, … The EOC does not say how often the maximum resets.",57,"Maximum: $1,000 for"
-main,H2923-009-0,I_outpatient_surgery,question,"At an ambulatory surgical center, EOC page 95 adds 30% coinsurance for the professional fee to the 50% facility coinsurance.",95,30% coinsurance for outpatient procedures/ surgery at an ASC - professional
+main,H2923-009-0,I_outpatient_surgery,caveat,"EOC page 95 lists ASC surgery as two charges: 50% coinsurance for the facility plus 30% coinsurance for the professional services. …",95,surgery at an ASC - professional
+dvha,H2923-009-0,I_alt_care_otc_travel,caveat,"EOC page 70 says the $25,000 limit on care outside the U.S. is per lifetime, not per year. …",70,"up to $25,000 per lifetime"
 ```
 
-Each comment's `cell` column holds the value it explains. A test fails once the cell shows another value, so the comment gets rewritten or deleted.
-
-These notes should come from a model step instead. `pipeline/notes.py` has Claude read each cell of a version's columns with the pages the cell cites, and write one note or none to `generated/notes.csv`. A note stays only if its quote is on its page. The pinned version, 0, writes no notes, and the site does not show them yet.
-
-Claude sessions also list, in `note_facts.csv`, the cell's cited facts that each note is about. A note about something the cell does not cite gets no rows. A test fails if a note's cell stops citing one of its facts.
-
-```
-sheet,plan_id,column,fact_id
-dvha,H1372-003-0,F_dental,e210a35ad12e5069
-```
+Claude never sees the volunteer chart. So where the DVHA chart differs from the documents, Claude sessions write the note in `comments.csv`. Each comment's `cell` column holds the value it explains, and a test fails once the cell shows another value. `note_facts.csv` lists the cell's cited facts that each comment is about.
 
 ## 9. Publish
 
-Merging to main builds the site from the sheets, `presented.csv` and the notes. Where an EOC or rider cites a cell, the site leaves out the cell's SB citations.
+Merging to main builds the site from the sheets, `presented.csv`, the notes and the caveats. Where an EOC or rider cites a cell, the site leaves out the cell's SB citations.
 The `pdxplans` Cloudflare Worker serves the site at [pdxplans.org](https://pdxplans.org), and serves the PDFs from R2. The same build updates the volunteers' Google Sheet in place, so their comments stay on their cells. The Sheet's Details tab lists every fact.
 
 ## Reproducible runs

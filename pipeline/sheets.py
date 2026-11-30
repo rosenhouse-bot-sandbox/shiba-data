@@ -9,9 +9,11 @@ import fields
 SHEETS = {"main": "main_chart.csv", "dvha": "dvha.csv"}
 COLUMNS = ["sheet", "plan_id", "column", "line", "value", "url", "pdf_page", "quote"]
 PRESENTED = "generated/presented.csv"
-# Notes come from comments.csv, which Claude sessions write, and caveats.csv, which column rules write.
+# Notes come from comments.csv, which Claude sessions write where the volunteer chart differs from the documents,
+# notes.csv, which the notes step writes, and caveats.csv, which column rules write.
 NOTE_COLUMNS = ["sheet", "plan_id", "column", "kind", "comment", "url", "pdf_page", "quote"]
 COMMENTS = "comments.csv"
+NOTES = "generated/notes.csv"
 # A comment names the cell value it explains, so it goes stale when the cell changes.
 COMMENT_COLUMNS = NOTE_COLUMNS + ["cell"]
 CAVEATS = "generated/caveats.csv"
@@ -30,7 +32,7 @@ def read(data):
 
 
 def notes(data):
-    """Each noted cell's note. A cell with a comment and a caveat gets the comment, then the caveat's text."""
+    """Each noted cell's note. A cell with several gets the comment's, then the note's, then the caveat's text."""
     out = {}
     for n in rows(data / COMMENTS):
         n = {k: n[k] for k in NOTE_COLUMNS}
@@ -38,7 +40,7 @@ def notes(data):
         if key in out:
             raise ValueError(f"{COMMENTS} names a cell twice: {' '.join(key)}")
         out[key] = n
-    for c in rows(data / CAVEATS):
+    for c in rows(data / NOTES) + rows(data / CAVEATS):
         key = (c["sheet"], c["plan_id"], c["column"])
         out[key] = dict(out[key], comment=f"{out[key]['comment']} {c['comment']}") if key in out else c
     return list(out.values())

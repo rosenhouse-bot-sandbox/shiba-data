@@ -89,7 +89,7 @@ def build(year, out, sha, work=None):
             load_answers(db, data, work)
         if outcomes:
             load_checks(db, work)
-        for table, path in (("comment", sheets.COMMENTS), ("caveat", sheets.CAVEATS)):
+        for table, path in (("comment", sheets.COMMENTS), ("note", sheets.NOTES), ("caveat", sheets.CAVEATS)):
             insert(db, table, (dict(renamed({k: c[k] for k in sheets.NOTE_COLUMNS}), pdf_page=number(c["pdf_page"]))
                                for c in read(data / path)))
         db.commit()
@@ -354,8 +354,9 @@ def cell(db, sheet, plan_id, col):
         "answers": answers,
         "fact_checks": fact_checks,
         "rule": rule_record,
-        "notes": record(n := rows(db, "SELECT kind, comment, url, pdf_page, quote FROM comment WHERE sheet = ? AND plan_id = ? "
-                                      "AND col = ?", sheet, plan_id, col), rows=n),
+        "notes": record(n := [r for table in ("comment", "note") for r in rows(
+            db, f"SELECT kind, comment, url, pdf_page, quote FROM {table} WHERE sheet = ? AND plan_id = ? AND col = ?",
+            sheet, plan_id, col)], rows=n),
         "caveats": record(c := rows(db, "SELECT kind, comment, url, pdf_page, quote FROM caveat WHERE sheet = ? AND plan_id = ? "
                                         "AND col = ?", sheet, plan_id, col), rows=c),
         "citations": record(True, shown=[r for r in cited if not r["hidden"]], hidden=[r for r in cited if r["hidden"]]),

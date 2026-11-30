@@ -197,7 +197,7 @@ class TraceTest(unittest.TestCase):
         manifest, texts = self.export()
         paths = ["generated/plans", "generated/landscape_reads", "generated/documents", "generated/pbp_facts",
                  "generated/cms_sources", "machine/document_facts", "generated/main_chart", "generated/dvha",
-                 "generated/presented", "generated/caveats"]
+                 "generated/presented", "generated/caveats", "generated/notes"]
         names = {path.split("/")[1] for path in paths}
         for path in paths:
             name = path.split("/")[1]

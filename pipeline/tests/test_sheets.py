@@ -72,14 +72,18 @@ def note(column, comment, kind="caveat"):
 
 
 class NotesTest(unittest.TestCase):
-    def test_a_cell_with_a_comment_and_a_caveat_gets_both_texts_and_the_comments_source(self):
+    def test_a_cell_with_a_comment_a_note_and_a_caveat_gets_their_texts_and_the_first_ones_source(self):
         with tempfile.TemporaryDirectory() as tmp:
             data = pathlib.Path(tmp)
-            write(data / sheets.COMMENTS, [note("G_specialist", "Odd.", "question"), note("L_xray_imaging", "Hand.")],
+            os.makedirs(data / "generated")
+            write(data / sheets.COMMENTS, [note("G_specialist", "Odd.", "contradiction"), note("L_xray_imaging", "Chart.")],
+                  sheets.NOTE_COLUMNS)
+            write(data / sheets.NOTES, [dict(note("L_xray_imaging", "Read."), url="w"), note("M_part_b_drugs", "Read.")],
                   sheets.NOTE_COLUMNS)
             write(data / sheets.CAVEATS, [dict(note("L_xray_imaging", "Rule."), url="v"), note("U_naturopath", "Only.")],
                   sheets.NOTE_COLUMNS)
-            self.assertEqual(sheets.notes(data), [note("G_specialist", "Odd.", "question"), note("L_xray_imaging", "Hand. Rule."),
+            self.assertEqual(sheets.notes(data), [note("G_specialist", "Odd.", "contradiction"),
+                                                  note("L_xray_imaging", "Chart. Read. Rule."), note("M_part_b_drugs", "Read."),
                                                   note("U_naturopath", "Only.")])
 
     def test_a_comment_is_stale_once_its_cell_shows_another_value(self):
@@ -91,6 +95,7 @@ class NotesTest(unittest.TestCase):
                       ["plan_id", "G_specialist", "L_xray_imaging"])
             write(data / sheets.COMMENTS, [dict(note("G_specialist", "Odd.", "question"), cell="$40"),
                                            dict(note("L_xray_imaging", "Old."), cell="$0")], sheets.COMMENT_COLUMNS)
+            write(data / sheets.NOTES, [], sheets.NOTE_COLUMNS)
             write(data / sheets.CAVEATS, [], sheets.NOTE_COLUMNS)
             self.assertEqual([c["column"] for c in sheets.stale_comments(data)], ["L_xray_imaging"])
             self.assertEqual(sheets.notes(data)[0], note("G_specialist", "Odd.", "question"))

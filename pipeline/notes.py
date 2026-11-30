@@ -3,14 +3,14 @@ import csv, os, shutil
 
 import eoc, extract, fields, present, sheets
 
-NOTES = "generated/notes.csv"
+NOTES = sheets.NOTES
 VERSIONS = {
     0: dict(columns=()),
     1: dict(columns=(("dvha", "F_dental"),), model=("claude-opus-5-5", "high"), prompt="notes_prompt.md"),
 }
 # Version 1 noted 35 of 39 cells, often with what most plans share.
 VERSIONS[2] = dict(VERSIONS[1], prompt="notes_prompt_2.md")
-# The cells that comments.csv noted.
+# The cells that Claude sessions noted in pull requests before version 3.
 COMMENTED = (
     ("dvha", "H1036-306-0", "F_dental"), ("dvha", "H1036-317-0", "F_dental"), ("dvha", "H1036-323-0", "F_dental"),
     ("dvha", "H1372-003-0", "F_dental"), ("dvha", "H2001-045-0", "H_hearing"),
