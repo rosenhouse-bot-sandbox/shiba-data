@@ -72,19 +72,19 @@ def note(column, comment, kind="caveat"):
 
 
 class NotesTest(unittest.TestCase):
-    def test_a_cell_with_a_comment_a_note_and_a_caveat_gets_their_texts_and_the_first_ones_source(self):
+    def test_a_note_shows_only_on_a_cell_with_no_comment_or_caveat(self):
         with tempfile.TemporaryDirectory() as tmp:
             data = pathlib.Path(tmp)
             os.makedirs(data / "generated")
             write(data / sheets.COMMENTS, [note("G_specialist", "Odd.", "contradiction"), note("L_xray_imaging", "Chart.")],
                   sheets.NOTE_COLUMNS)
-            write(data / sheets.NOTES, [dict(note("L_xray_imaging", "Read."), url="w"), note("M_part_b_drugs", "Read.")],
-                  sheets.NOTE_COLUMNS)
+            write(data / sheets.NOTES, [note("G_specialist", "Read."), note("L_xray_imaging", "Read."),
+                                        note("M_part_b_drugs", "Read."), note("U_naturopath", "Read.")], sheets.NOTE_COLUMNS)
             write(data / sheets.CAVEATS, [dict(note("L_xray_imaging", "Rule."), url="v"), note("U_naturopath", "Only.")],
                   sheets.NOTE_COLUMNS)
             self.assertEqual(sheets.notes(data), [note("G_specialist", "Odd.", "contradiction"),
-                                                  note("L_xray_imaging", "Chart. Read. Rule."), note("M_part_b_drugs", "Read."),
-                                                  note("U_naturopath", "Only.")])
+                                                  note("L_xray_imaging", "Chart. Rule."), note("U_naturopath", "Only."),
+                                                  note("M_part_b_drugs", "Read.")])
 
     def test_a_comment_is_stale_once_its_cell_shows_another_value(self):
         with tempfile.TemporaryDirectory() as tmp:

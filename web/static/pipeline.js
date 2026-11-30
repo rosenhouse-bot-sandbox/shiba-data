@@ -156,11 +156,11 @@ export const STEPS = [
     example: { highlight: { facts: [0, 1, 2, 3], rules: [0, 2], presented: [0, 1, 2], sheet: [0] }, before: "ground $325, air 20%, abroad $325", after: "$325 or 20% | $325",
       paras: [["In the ", ["rule", "Ambulance rule"], ", line 1 takes in-network, Medicare-covered ground and air trips from the EOC. Line 2 takes trips abroad. Each line cites the quotes of the facts it used, so line 1 gets four citations and line 2 one, all from EOC page 46."]] } },
   { id: "write-notes", runs: ["pipeline", "site"], record: "notes", from: "sheet", also: ["presented"], to: "notes", label: "Claude writes notes",
-    paras: [["Claude Opus reads a cell with the pages it cites and writes a note where a value needs explaining that no rule gives, such as something the documents leave unclear. A note stays only if its quote is on its page."]],
+    paras: [["Claude Opus reads a cell with the pages it cites and writes a note where a value needs explaining that no rule gives, such as something the documents leave unclear. A note stays only if its quote is on its page. Where the volunteer chart differs from the documents, a Claude session writes the note in git instead."]],
     example: { highlight: { sheet: [0], presented: [0, 1, 2] }, before: "$325 or 20% | $325", after: "no note",
       paras: [["The Ambulance cell has no note."]] } },
   { id: "publish", runs: ["site"], record: "citations", from: "sheet", also: ["presented", "notes", "caveats"], to: "site", label: "Publish",
-    paras: [["Merging to main builds the site from the sheet, its citations, Claude's notes and the rules' caveats. A cell with both shows both. ", ["worker", "The pdxplans Worker"], " serves it at pdxplans.org, and the same build updates the volunteers' Google Sheet."]],
+    paras: [["Merging to main builds the site from the sheet, its citations, the rules' caveats and Claude's notes. A cell with a caveat shows no note from Claude. ", ["worker", "The pdxplans Worker"], " serves it at pdxplans.org, and the same build updates the volunteers' Google Sheet."]],
     example: { highlight: { sheet: [0], presented: [0, 1, 2], site: [1, 4, 5] }, before: "$325 or 20% | $325, 5 quotes", after: "cell + EOC page 46 highlight", paras: [] } },
 ];
 

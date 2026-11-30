@@ -99,6 +99,13 @@ class TraceTest(unittest.TestCase):
         records = self.cell(*AMBULANCE)
         self.assertEqual(records["notes"], {"status": trace.NONE, "rows": []})
 
+    def test_lists_claudes_note_unless_a_comment_or_caveat_explains_the_cell(self):
+        def kinds(*key):
+            return [r["kind"] for r in self.cell(*key)["notes"]["rows"]]
+        self.assertEqual(kinds("dvha", "H9003-001-0", "H_hearing"), ["question"])
+        self.assertEqual(kinds("dvha", "H2406-070-0", "F_dental"), [])
+        self.assertEqual(kinds("dvha", "H5216-048-0", "I_alt_care_otc_travel"), ["contradiction"])
+
     def test_lists_a_caveat_the_rule_wrote(self):
         records = self.cell("main", "H9003-006-0", "X_transportation")
         self.assertEqual([(r["kind"], r["pdf_page"]) for r in records["caveats"]["rows"]], [("caveat", 99)])

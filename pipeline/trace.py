@@ -314,6 +314,17 @@ def citations(db, sheet, plan_id, col):
     return [{k: v for k, v in r.items() if v is not None} for r in found]
 
 
+def notes_in(db, table, sheet, plan_id, col):
+    return rows(db, f"SELECT kind, comment, url, pdf_page, quote FROM {table} WHERE sheet = ? AND plan_id = ? AND col = ?",
+                sheet, plan_id, col)
+
+
+def shown_notes(db, sheet, plan_id, col):
+    """The cell's comment, or else Claude's note if no caveat explains the cell, as sheets.notes shows them."""
+    return notes_in(db, "comment", sheet, plan_id, col) or (
+        [] if notes_in(db, "caveat", sheet, plan_id, col) else notes_in(db, "note", sheet, plan_id, col))
+
+
 def cell(db, sheet, plan_id, col):
     """The records of #178 for one cell, read from that cell's rows only."""
     found = rows(db, "SELECT value FROM sheet_cell WHERE sheet = ? AND plan_id = ? AND col = ?", sheet, plan_id, col)
@@ -354,11 +365,8 @@ def cell(db, sheet, plan_id, col):
         "answers": answers,
         "fact_checks": fact_checks,
         "rule": rule_record,
-        "notes": record(n := [r for table in ("comment", "note") for r in rows(
-            db, f"SELECT kind, comment, url, pdf_page, quote FROM {table} WHERE sheet = ? AND plan_id = ? AND col = ?",
-            sheet, plan_id, col)], rows=n),
-        "caveats": record(c := rows(db, "SELECT kind, comment, url, pdf_page, quote FROM caveat WHERE sheet = ? AND plan_id = ? "
-                                        "AND col = ?", sheet, plan_id, col), rows=c),
+        "notes": record(n := shown_notes(db, sheet, plan_id, col), rows=n),
+        "caveats": record(c := notes_in(db, "caveat", sheet, plan_id, col), rows=c),
         "citations": record(True, shown=[r for r in cited if not r["hidden"]], hidden=[r for r in cited if r["hidden"]]),
         "build": record(True, sha=build_row["sha"], steps=json.loads(build_row["steps"]), code=code),
     }

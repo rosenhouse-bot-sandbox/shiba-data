@@ -335,7 +335,7 @@ Since present 37, where a main cell lacks a price that SHIBA's final chart, `fin
 
 Some values need explaining that no rule gives. `pipeline/notes.py` has Claude Opus read a cell with the pages it cites, and write one note or none to `generated/notes.csv`. Version 3 reads 24 cells. A note stays only if its quote is on its page.
 
-A **note** explains a cell to volunteers. A cell with a note and a rule's caveat shows both. A `caveat`, in lavender, gives a settled detail the value leaves out. A `question`, in yellow, flags something the documents leave unclear. A `contradiction`, in orange, says what the volunteer chart shows and what the documents show where they disagree. `generated/notes.csv`, selected columns:
+A **note** explains a cell to volunteers. Claude's note shows only where no rule's caveat or Claude session's comment explains the cell. A `caveat`, in lavender, gives a settled detail the value leaves out. A `question`, in yellow, flags something the documents leave unclear. A `contradiction`, in orange, says what the volunteer chart shows and what the documents show where they disagree. `generated/notes.csv`, selected columns:
 
 ```
 sheet,plan_id,column,kind,comment,pdf_page,quote
@@ -343,7 +343,7 @@ main,H2923-009-0,I_outpatient_surgery,caveat,"EOC page 95 lists ASC surgery as t
 dvha,H2923-009-0,I_alt_care_otc_travel,caveat,"EOC page 70 says the $25,000 limit on care outside the U.S. is per lifetime, not per year. …",70,"up to $25,000 per lifetime"
 ```
 
-Claude never sees the volunteer chart. So where the DVHA chart differs from the documents, Claude sessions write the note in `comments.csv`. Each comment's `cell` column holds the value it explains, and a test fails once the cell shows another value. `note_facts.csv` lists the cell's cited facts that each comment is about.
+The notes step never sees the volunteer chart. So where the DVHA chart differs from the documents, a Claude session writes the note in `comments.csv`, and the cell shows it before any caveat. Each comment's `cell` column holds the value it explains, and a test fails once the cell shows another value. `note_facts.csv` lists the cell's cited facts that each comment is about.
 
 ## 9. Publish
 
