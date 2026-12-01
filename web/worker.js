@@ -66,8 +66,8 @@ export default {
 const D1_YEAR = "2027";
 const COMMIT = "${commit}";
 const PER_LOAD = 10;
-const KEEP_BUILDS = 10;
-const KEEP_MS = 5 * 24 * 60 * 60 * 1000;
+// The free D1 plan holds 500 MB, and one build is about 70 MB.
+const KEEP_BUILDS = 4;
 const LOAD = new RegExp(`^/trace/${D1_YEAR}/load/([0-9a-f]{40})$`);
 const PREFIX = `trace/${D1_YEAR}/`;
 const SCHEMA = [
@@ -122,16 +122,16 @@ async function load(env, sha) {
   return finish(env, sha, items);
 }
 
-// Adding a build drops each build that is older than KEEP_MS and not among the last KEEP_BUILDS, except the deployed
-// one, and the items that only dropped builds used.
+// Adding a build drops each build that is not among the last KEEP_BUILDS, except the deployed one, and the items that
+// only dropped builds used.
 // A batch runs as one transaction, so an item that another build's load just dropped stops the build from being added.
 async function finish(env, sha, items) {
   const now = Date.now();
   await env.TRACE.batch([
     env.TRACE.prepare(`INSERT INTO data_build SELECT ?2, ?1, ?3 WHERE NOT EXISTS (${LACKING}) ` +
       "ON CONFLICT (sha) DO UPDATE SET items = ?1, loaded = ?3").bind(items, sha, now),
-    env.TRACE.prepare("DELETE FROM data_build WHERE sha != ?2 AND ?1 IN (SELECT sha FROM data_build) AND loaded < ?3 " +
-      `AND sha NOT IN (SELECT sha FROM data_build ORDER BY loaded DESC LIMIT ${KEEP_BUILDS})`).bind(sha, env.COMMIT ?? sha, now - KEEP_MS),
+    env.TRACE.prepare("DELETE FROM data_build WHERE sha != ?2 AND ?1 IN (SELECT sha FROM data_build) " +
+      `AND sha NOT IN (SELECT sha FROM data_build ORDER BY loaded DESC LIMIT ${KEEP_BUILDS})`).bind(sha, env.COMMIT ?? sha),
     env.TRACE.prepare("DELETE FROM item WHERE hash NOT IN (SELECT value FROM data_build, json_each(data_build.items))"),
   ]);
   const { results: kept } = await env.TRACE.prepare("SELECT sha, items FROM data_build").all();
