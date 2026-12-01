@@ -265,7 +265,8 @@ def fact_check(db, identity, prompts):
     verifier = [dict(prompt=v["prompt_sha"], item=v["item"], answer_key=answer_key(db, v["prompt_sha"], "verifier"), ok=verdict_ok(v),
                      reason=v["reason"], decoys=[dict(item=d["item"], shown=json.loads(d["shown"]), ok=verdict_ok(d),
                                                       reason=d["reason"]) for d in rows(
-                         db, "SELECT item, shown, ok, reason FROM verdict WHERE prompt_sha = ? AND decoy = 1 ORDER BY item",
+                         db, "SELECT item, shown, ok, reason FROM verdict "
+                             "WHERE step = 'verifier' AND prompt_sha = ? AND decoy = 1 ORDER BY item",
                          v["prompt_sha"])]) for v in verdicts if v["step"] == "verifier"]
     reviews = [v for v in verdicts if v["step"] == "reviewer"]
     if reviews:
