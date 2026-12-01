@@ -1,4 +1,4 @@
-import csv, hashlib, json, os, shutil, sqlite3, subprocess, sys, tempfile, unittest
+import csv, hashlib, json, os, re, shutil, sqlite3, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -389,6 +389,14 @@ class FactChecksTest(RunTest):
                                                                  reason="wrong network")])])
         self.assertEqual(checked["reviewer"], {"status": trace.NONE})
         self.assertTrue(checked["kept"])
+
+    def test_looks_up_each_run_table_by_an_index(self):
+        db, queries = self.build(), []
+        db.set_trace_callback(queries.append)
+        trace.cell(db, *AMBULANCE)
+        db.set_trace_callback(None)
+        plans = {step[-1] for q in queries for step in db.execute("EXPLAIN QUERY PLAN " + q)}
+        self.assertEqual({p for p in plans if re.match(r"SCAN (verdict|stated|task|answer|fact)\b", p)}, set())
 
     def test_lists_a_rejected_answer_for_the_cells_plan_and_benefit(self):
         rejected = [r for r in self.records["fact_checks"]["rows"] if r["fact"] is None]
