@@ -1,45 +1,49 @@
-# How the plan sheets are made
+# How the pipeline makes the plan sheets
 
 SHIBA volunteers help people in Multnomah and Clackamas counties pick a Medicare Advantage plan.
-They compare plans on two sheets: the **main sheet** (premiums, copays and benefits) and the **DVHA sheet** (dental, vision, hearing and other extras).
+They compare plans on two sheets.
+The **main sheet** shows premiums, copays and benefits.
+The **DVHA sheet** shows dental, vision, hearing and other extras.
 
 This page shows how the pipeline builds those sheets from public sources.
-Every example is real 2027 data, and most follow one cell.
+Every example is real 2027 data, and most examples follow one cell.
 Each example names its table. Paths are relative to `data/2027/`.
 
 ## Terms
 
-- **Medicare Advantage** plans are private plans that replace Original Medicare. Each sets its copays and extra benefits.
+- **Medicare Advantage** plans are private plans that replace Original Medicare. Each plan sets its copays and extra benefits.
 - **CMS** (the Centers for Medicare & Medicaid Services) publishes two files each year. The **Landscape** file lists plans and premiums. The **PBP** (plan benefit package) file holds what each plan told CMS it covers.
-- Each plan publishes an **SB** (Summary of Benefits, about 10 to 30 pages) and an **EOC** (Evidence of Coverage, the full legal terms, about 200 pages). Some also publish a **rider** for optional benefits.
-- A **cell** is one plan's entry in one column. Its **value** is the text it shows. A value can have several **lines**, separated by ` | `.
+- Each plan publishes an **SB** (Summary of Benefits) of about 10 to 30 pages. Each plan also publishes an **EOC** (Evidence of Coverage), which has the full legal terms in about 200 pages. Some plans also publish a **rider** for optional benefits.
+- A **cell** is one plan's entry in one column. Its **value** is the text it shows. A value can have several **lines**, with ` | ` between them.
 - A **quote** is text copied exactly from one page of a PDF.
 - A **fact** is one cost that a document states for one plan, such as "ground ambulance, in network, $325 copay". Each fact carries its quotes and their page.
 - A **citation** is a quote and its page, attached to one line of a cell. It shows a volunteer where the value comes from.
+- The **volunteer chart** is the draft of the sheets that SHIBA volunteers made. `final_chart.csv` holds its main sheet.
 
 ## The example cell
 
-We follow the Ambulance cell of **Humana Total Complete (HMO)**, plan `H1036-153-0`. Its value ends up as:
+This page follows the Ambulance cell of **Humana Total Complete (HMO)**, plan `H1036-153-0`. Its final value is:
 
 ```
 Ambulance:  $325 or 20% | $325
             └─ in the U.S.  └─ outside the U.S.
 ```
 
-On [pdxplans.org](https://pdxplans.org), a volunteer who clicks the cell sees the plan's EOC open beside the sheet, with this citation highlighted:
+On [pdxplans.org](https://pdxplans.org), a volunteer can click the cell.
+The plan's EOC then opens beside the sheet and highlights this citation:
 
 > **EOC page 46:** "In-Network: Emergency Ambulance $325 copayment per date of service regardless of the number of trips – Ground Ambulance 20% coinsurance regardless of the number of trips – Air Ambulance"
 
-The plan's documents are the source of truth. CMS data fills some gaps, but a volunteer can't check a value without a citation. So rules prefer the documents' facts and cite their quotes.
+The plan's documents are the source of truth. CMS data fills some gaps, but a volunteer cannot check a value without a citation. So rules prefer the documents' facts and cite their quotes.
 
 ## Who does what
 
-- **A SHIBA domain expert** decided what information should go into which columns of the sheets
-- **SHIBA volunteers** found plan document PDFs and curated a draft of the sheets
-- **Claude** AI was used in several ways, including:
-  - locating the official sources for the PDFs on carrier websites
-  - writing all code in this source repo, including code to download PDFs, and render the website and sheets
-  - some of that code calls other Claude models through the API to extract and review facts from the PDFs
+- **A SHIBA domain expert** decided which information goes into each column of the sheets.
+- **SHIBA volunteers** found plan document PDFs and made the volunteer chart.
+- **Claude** did these tasks:
+  - It found the official sources of the PDFs on carrier websites.
+  - It wrote all code in this repository. This code downloads the PDFs and makes the website and the sheets.
+  - Some of that code calls Claude models through the API. These models read facts from the PDFs and check them.
 
 ## Steps
 
@@ -63,7 +67,7 @@ flowchart TD
 
 ## 1. List the plans
 
-The CMS Landscape file, `CY2027_Landscape_202610.csv`, has one row per plan per county, with about 50 fields. Here is part of our plan's Multnomah row:
+The CMS Landscape file, `CY2027_Landscape_202610.csv`, has one row per plan per county, with about 50 fields. Here is part of the example plan's Multnomah row:
 
 ```
 Contract Plan Segment ID          = H1036_153_0
@@ -77,7 +81,7 @@ Annual Part D Deductible Amount   = $700.00
 Overall Star Rating               = 4.5
 ```
 
-The pipeline keeps plans sold in both counties and drops plans only for people with Medicaid or in institutions. 39 plans remain for 2027. `generated/plans.csv`, selected columns:
+The pipeline keeps the plans that both counties sell. It removes plans that only people with Medicaid or people in institutions can get. 39 plans remain for 2027. `generated/plans.csv`, selected columns:
 
 ```
 plan_id,plan_name,plan_type,organization,premium,moop_in_network,part_d_deductible,...
@@ -86,9 +90,9 @@ H1036-153-0,Humana Total Complete (HMO),HMO,Humana,$0,"$5,150",$700,...
 
 ## 2. Find each plan's PDFs
 
-CMS doesn't link the PDFs. The URLs come from three sources:
+CMS does not link the PDFs. The URLs come from three sources:
 
-1. Carrier websites. Claude sessions drove a headless browser over each carrier's plan pages and recorded the links in `found.csv`. Humana needed no browser search, so this row is for a UnitedHealthcare plan:
+1. Carrier websites. Claude sessions used a headless browser to read each carrier's plan pages. They wrote the links to `found.csv`. Humana needed no browser search, so this row is for a UnitedHealthcare plan:
    ```
    plan_ids,kind,url,found_via
    H3805-048-0,EOC,https://www.aarpmedicareplans.com/alphadog/AAOR27HP0418846_000,carrier plan page https://www.aarpmedicareplans.com/health-plans/details.html/97201/051/H3805048000/2027
@@ -98,9 +102,9 @@ CMS doesn't link the PDFs. The URLs come from three sources:
    plan_ids,kind,url
    H1036-153-0,EOC,https://assets.humana.com/is/content/humana/H1036153000EOC27pdf
    ```
-3. URL patterns for carriers whose URLs are predictable, such as Humana's `H1036153000EOC27pdf`.
+3. URL patterns, for carriers that use a fixed pattern, such as Humana's `H1036153000EOC27pdf`.
 
-The pipeline takes the first URL it finds, in that order, for each plan and kind of document. `generated/documents.csv`:
+For each plan and kind of document, the pipeline uses the first URL that it finds, in that order. `generated/documents.csv`:
 
 ```
 plan_ids,kind,url,found_via
@@ -110,7 +114,7 @@ H1036-153-0,EOC,https://assets.humana.com/is/content/humana/H1036153000EOC27pdf,
 
 ## 3. Download the PDFs and extract their text
 
-The pipeline downloads each PDF. Code checks that its cover names the plan and says SB or EOC, and records its SHA-256 hash. `generated/documents_checked.csv`, selected columns:
+The pipeline downloads each PDF. Code checks that the cover names the plan and says SB or EOC. Code also records the SHA-256 hash of the PDF. `generated/documents_checked.csv`, selected columns:
 
 ```
 plan_ids,kind,...,sha256,pages,...
@@ -118,7 +122,7 @@ H1036-153-0,SB,...,ce13e925c0384896d725da85a06c14dfbd268b422134b85b58640c8d7c494
 H1036-153-0,EOC,...,64e05773e847b56e0eeb5425979d54996c5f1975307c9ae186f5af4fecafc44c,188,...
 ```
 
-Then code turns each page into text that keeps the page's columns. Models read this text. Each text file is named by its PDF's hash, and `generated/texts.csv` records the text files' hashes. Part of SB page 9, from `ce13e925c0384896.txt`:
+Then code turns each page into text that keeps the page's columns. Models read this text. The name of each text file is the hash of its PDF. `generated/texts.csv` records the hashes of the text files. Part of SB page 9, from `ce13e925c0384896.txt`:
 
 ```
 =====PAGE 9=====
@@ -132,11 +136,11 @@ Then code turns each page into text that keeps the page's columns. Models read t
                                                            Not Covered
 ```
 
-The PDFs, texts and CMS files are stored in a Cloudflare R2 bucket, named by hash, so every later run reads the same bytes.
+A Cloudflare R2 bucket keeps the PDFs, texts and CMS files. Each file has its hash as its name, so every later run reads the same bytes.
 
 ## 4. Read facts from CMS data
 
-Plan documents rarely state some values, such as a $0 deductible. Code turns the plan's Landscape and PBP fields into facts whose source is `Landscape` or `PBP`. These rank below every document, so a rule uses one only when no document gives the value. Our plan's CMS facts in `generated/pbp_facts.csv`, selected rows and columns:
+Plan documents rarely state some values, such as a $0 deductible. Code turns the plan's Landscape and PBP fields into facts whose source is `Landscape` or `PBP`. These facts rank below every document. A rule uses one only when no document gives the value. The example plan's CMS facts in `generated/pbp_facts.csv`, selected rows and columns:
 
 ```
 benefit             network  condition        cost_kind          amount  source     quotes
@@ -145,17 +149,17 @@ moop                in                        out_of_pocket_max  $5,150  PBP    
 part_d_deductible   any      not tiers 1,2,3  deductible         $700    Landscape  Part D Coverage Indicator, Annual Part D Deductible Amount, …
 ```
 
-A CMS fact's quotes name fields, not document text, so a value built from one has no citation.
+The quotes of a CMS fact name fields, not document text. So a value that comes from a CMS fact has no citation.
 
 ## 5. Claude reads facts from the PDFs
 
-For each document and each benefit group, such as ambulance, the pipeline sends Claude one prompt. The prompt holds:
+For each document and each benefit group, such as ambulance, the pipeline sends one prompt to Claude. This Claude is the **reader**. The prompt holds:
 
 - the task and the rules for quoting,
 - the words each field of a fact may use,
 - only the pages that mention the group.
 
-Here is the real prompt for our plan's SB and the ambulance group, shortened where marked `…`:
+Here is the real prompt for the example plan's SB and the ambulance group. `…` marks the parts that this page leaves out:
 
 ```markdown
 # Task
@@ -194,7 +198,7 @@ the quotes show every number in the amount.
  Ground                                                    $325 copay per date of service
 ```
 
-Claude Opus (high effort) answered with three facts, using 3,479 input and 954 output tokens:
+Claude Opus (high effort) answered with three facts. It used 3,479 input tokens and 954 output tokens:
 
 ```json
 [{"plan_id": "H1036-153-0", "benefit": "ambulance.air", "setting": "any", "network": "in", "covered_by": "medicare",
@@ -216,7 +220,7 @@ The same prompt for the 188-page EOC got five facts, including:
  "quotes": ["In-Network: Emergency Ambulance $325 copayment per date of service regardless of the number of trips – Ground Ambulance"]}
 ```
 
-Every answer is saved under a hash of its model, effort and prompt. A rerun with the same prompts reuses the saved answers and calls no model. The saved answers live in R2 as packs, which `lock.json` pins, and `pipeline/store.py` pulls them into `answers/`. `answers/e920fcee050a431f.json` holds the SB answer above:
+The pipeline saves every answer under a hash of its model, effort and prompt. A rerun with the same prompts uses the saved answers again and calls no model. R2 keeps the saved answers as packs, and `lock.json` pins the packs. `pipeline/store.py` copies them into `answers/`. `answers/e920fcee050a431f.json` holds the SB answer above:
 
 ```json
 {"model": "claude-opus-5-5", "effort": "high", "task": "ce13e925c0384896.md",
@@ -224,12 +228,12 @@ Every answer is saved under a hash of its model, effort and prompt. A rerun with
  "usage": {"input_tokens": 3479, "output_tokens": 954}}
 ```
 
-A reader misses some facts. For a few plans with incomplete values, a second prompt lists the facts already found and asks for the missing ones.
+The reader misses some facts. Some plans have values with missing parts. For a few of these plans, a second prompt lists the facts that the reader found. It asks for the missing facts.
 
 ## 6. Code and Claude check each fact
 
 **Code** checks that each quote occurs exactly once on its page, so the site can highlight it. It also checks that the quotes show every number in the amount.
-A fact that fails goes back to the reader once, with the reason. Every ambulance fact for our plan passed, so this retry is from a UnitedHealthcare SB:
+If a fact fails, the pipeline sends it back to the reader one time, with the reason. Every ambulance fact for the example plan passed, so this retry is from a UnitedHealthcare SB:
 
 ```
 Failed:  {"benefit": "extras.chiropractic", "amount": "$15", "page": 6, "quotes": ["Medicare-covered $15 copay"]}
@@ -238,10 +242,10 @@ Retry:   {"benefit": "extras.chiropractic", "amount": "$15", "page": 6,
           "quotes": ["$15 copay", "manual manipulation of the spine to correct"]}
 ```
 
-The page text shows those words on one line, but the PDF stores them apart, so the site can't highlight that quote.
+The page text shows those words on one line, but the PDF keeps them apart. So the site cannot highlight that quote.
 
-**A verifier** (Claude Opus, medium effort) judges every fact against its pages. Code mixes in **decoys**: real facts with the plan, network or setting changed. If the verifier accepts a decoy, the run fails.
-The SB's ambulance facts got no decoys. Here are two of the 14 items from the same SB's lab and test facts:
+**A verifier** (Claude Opus, medium effort) compares every fact with its pages. Code adds **decoys** to the facts. A decoy is a real fact with a different plan, network or setting. If the verifier accepts a decoy, the run fails.
+The SB's ambulance facts got no decoys. Here are two of the 14 items from the lab and test facts of the same SB:
 
 ```json
 {"id": 3,  "benefit": "tests.diagnostic", "setting": "office.specialist", "amount": "$30", "page": "6", "quotes": ["… Specialist's office: $30 copay • Urgent care center: $40 …"]}
@@ -264,14 +268,16 @@ The verifier also rejects real facts it doubts. It rejected the SB's worldwide a
 
 The EOC's worldwide fact, which says `supplemental`, passed.
 
-**A reviewer** (Claude Opus, high effort) checks facts last. Code runs step 7's rules on the verified facts, and the reviewer checks each fact that a value would cite, one fact per prompt. A rerun reuses the saved answers. `machine/kept_rejected.csv` lists the facts that the reviewer rejects, mostly over how a value is written, but that the pipeline keeps. The list can only shrink. A real rejection, from another plan:
+**A reviewer** (Claude Opus, high effort) checks facts last. Code runs the rules of step 7 on the verified facts. Then the reviewer checks each fact that a value would cite, with one fact in each prompt. A rerun uses the saved answers again.
+
+The reviewer rejects some facts that the pipeline keeps, mostly because of how a value shows them. `machine/kept_rejected.csv` lists these facts. The list can only get shorter. A real rejection, from another plan:
 
 ```json
 {"id": 0, "ok": false, "reason": "Page 6, Diagnostic Tests and Procedures row: office or freestanding cost is '$0 or 50% coinsurance'.
   Reporting only a $0 copay leaves out the 50% coinsurance alternative, and the page does not say when $0 applies."}
 ```
 
-Our plan's accepted ambulance facts, in `machine/document_facts.csv`, selected columns:
+The accepted ambulance facts of the example plan, in `machine/document_facts.csv`, selected columns:
 
 ```
 benefit           setting     network  condition                covered_by    cost_kind    amount  source  page
@@ -288,7 +294,7 @@ ambulance.air     any         in                                medicare      co
 
 ## 7. Rules turn facts into values
 
-Each column has a rule, written in code from the domain expert's instructions. `COLUMNS` in `pipeline/present.py` names each main column's rule, and `DVHA` each DVHA column's:
+Each column has a rule. Claude wrote each rule in code from the domain expert's instructions. In `pipeline/present.py`, `COLUMNS` names the rule of each main column. `DVHA` names the rule of each DVHA column:
 
 ```python
 COLUMNS = {..., "AB_ambulance": ambulance, ...}
@@ -320,22 +326,22 @@ main,H1036-153-0,AB_ambulance,1,$325 or 20%,…H1036153000EOC27pdf,46,Non-Emerge
 main,H1036-153-0,AB_ambulance,2,$325,…H1036153000EOC27pdf,46,Worldwide Coverage $325 copayment per date of service regardless of the number of trips – Emergency Ambulance
 ```
 
-Rules write every value to the sheets, `generated/main_chart.csv` and `generated/dvha.csv`. A line that only CMS facts back has no citation.
+Rules write every value to the sheets, `generated/main_chart.csv` and `generated/dvha.csv`. If only CMS facts support a line, that line has no citation.
 
-Some rules also write a `caveat` from the plan's facts, to `generated/caveats.csv`. When only genetic tests give a lab price, the Tests/Labs rule says so:
+Some rules also use the plan's facts to write a `caveat` to `generated/caveats.csv`. If only genetic tests give a lab price, the Tests/Labs rule tells the volunteer:
 
 ```
 sheet,plan_id,column,kind,comment,pdf_page,quote
 main,H2923-001-0,K_tests_labs,caveat,"In the labs range, the 20% is for genetic testing (EOC page 86).",86,Office or Freestanding location: 20% coinsurance
 ```
 
-Since present 37, where a main cell lacks a price that SHIBA's final chart, `final_chart.csv`, shows, the rules also write a `contradiction` note, which goes before any caveat.
+Since present 37, the rules also write a `contradiction` note in some main cells. They do this where the volunteer chart shows a price that the cell does not show. This note goes before any caveat.
 
 ## 8. Claude writes notes
 
-Some values need explaining that no rule gives. `pipeline/notes.py` has Claude Opus read a cell with the pages it cites, and write one note or none to `generated/notes.csv`. Version 3 reads 24 cells. A note stays only if its quote is on its page.
+Some values need an explanation that no rule gives. In `pipeline/notes.py`, Claude Opus reads a cell and the pages that the cell cites. Then it writes one note or no note to `generated/notes.csv`. Version 3 reads 24 cells. The pipeline keeps a note only if its quote is on its page.
 
-A **note** explains a cell to volunteers. Claude's note shows only where no rule's caveat or Claude session's comment explains the cell. A `caveat`, in lavender, gives a settled detail the value leaves out. A `question`, in yellow, flags something the documents leave unclear. A `contradiction`, in orange, says what the volunteer chart shows and what the documents show where they disagree. `generated/notes.csv`, selected columns:
+A **note** explains a cell to volunteers. The site shows Claude's note only if no caveat from a rule and no comment from a Claude session explains the cell. A `caveat`, in lavender, gives a known detail that the value leaves out. A `question`, in yellow, points to something that the documents do not make clear. A `contradiction`, in orange, is for a cell where the volunteer chart and the documents disagree. It says what each one shows. `generated/notes.csv`, selected columns:
 
 ```
 sheet,plan_id,column,kind,comment,pdf_page,quote
@@ -343,16 +349,19 @@ main,H2923-009-0,I_outpatient_surgery,caveat,"EOC page 95 lists ASC surgery as t
 dvha,H2923-009-0,I_alt_care_otc_travel,caveat,"EOC page 70 says the $25,000 limit on care outside the U.S. is per lifetime, not per year. …",70,"up to $25,000 per lifetime"
 ```
 
-The notes step never sees the volunteer chart. So where the DVHA chart differs from the documents, a Claude session writes the note in `comments.csv`, and the cell shows it before any caveat. Each comment's `cell` column holds the value it explains, and a test fails once the cell shows another value. `note_facts.csv` lists the cell's cited facts that each comment is about.
+The notes step never sees the volunteer chart. So where the volunteer chart of the DVHA sheet is different from the documents, a Claude session writes the note in `comments.csv`. The cell shows this note before any caveat. The `cell` column of each comment holds the value that the comment explains. If the cell shows a different value, a test fails. `note_facts.csv` lists the cited facts of the cell that each comment is about.
 
 ## 9. Publish
 
-Merging to main builds the site from the sheets, `presented.csv`, the notes and the caveats. Where an EOC or rider cites a cell, the site leaves out the cell's SB citations.
-The `pdxplans` Cloudflare Worker serves the site at [pdxplans.org](https://pdxplans.org), and serves the PDFs from R2. The same build updates the volunteers' Google Sheet in place, so their comments stay on their cells. The Sheet's Details tab lists every fact.
+A merge to main builds the site from the sheets, `presented.csv`, the notes and the caveats. If an EOC or rider cites a cell, the site leaves out the SB citations of that cell.
+The `pdxplans` Cloudflare Worker serves the site at [pdxplans.org](https://pdxplans.org). It also serves the PDFs from R2. The same build updates the volunteers' Google Sheet in place, so their comments stay on their cells. The Details tab of the Sheet lists every fact.
 
 ## Reproducible runs
 
 - **Pinned versions.** `steps.json` pins each model step's version, such as `{"document_facts": 38, "present": 32}`.
-- **Three-stage deploys.** Only workflows on main can call the Claude API. A new version (1) merges unpinned. (2) The Pipeline workflow runs it on main, uploads a pack of the new answers, and pushes a branch whose `lock.json` names the pack, such as `pipeline/2027-41966948424`. (3) A pull request from that branch pins the version.
-- **Built tables.** Git keeps the inputs, the rules and `lock.json`, which pins the packs of saved answers in R2, but no table that a step writes. `pipeline/tables.py` rebuilds the CMS tables, `documents.csv`, `document_facts.csv`, the sheets, `presented.csv` and `caveats.csv` from them in about 2 minutes, with no API access. Each main build loads them all into D1, and the site's Tables view shows them. "How it's made" links each D1 table there.
-- **Pull request checks.** `reproduce` reruns the pipeline from R2 and the saved answers, with no API access, then runs the checks of the data it built. Its summary lists each sheet cell that the pull request changes. `build` runs the code tests, which see no built data, builds the site, and opens each linked PDF.
+- **Three-stage deploys.** Only workflows on main can call the Claude API. A new version goes through three stages:
+  1. The new version merges, but `steps.json` does not pin it.
+  2. The Pipeline workflow runs the new version on main and uploads a pack of the new answers. Then it pushes a branch whose `lock.json` names the pack, such as `pipeline/2027-41966948424`.
+  3. A pull request from that branch pins the version.
+- **Built tables.** Git keeps the inputs, the rules and `lock.json`, which pins the packs of saved answers in R2. Git does not keep the tables that the steps write. `pipeline/tables.py` builds these tables again from the files in git, in about 2 minutes, with no API access. These tables are the CMS tables, `documents.csv`, `document_facts.csv`, the sheets, `presented.csv` and `caveats.csv`. Each main build loads all of them into D1, and the site's Tables view shows them. "How it's made" links to each D1 table there.
+- **Pull request checks.** `reproduce` runs the pipeline again from R2 and the saved answers, with no API access. Then it runs the checks on the data that it built. Its summary lists each sheet cell that the pull request changes. `build` runs the code tests, which see no built data. It also builds the site and opens each linked PDF.
