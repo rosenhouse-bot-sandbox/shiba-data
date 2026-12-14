@@ -18,7 +18,7 @@ Each example names its table. Paths are relative to `data/2027/`.
 - A **quote** is text copied exactly from one page of a PDF.
 - A **fact** is one cost that a document states for one plan, such as "ground ambulance, in network, $325 copay". Each fact carries its quotes and their page.
 - A **citation** is a quote and its page, attached to one line of a cell. It shows a volunteer where the value comes from.
-- The **volunteer chart** is the draft of the sheets that SHIBA volunteers made. `final_chart.csv` holds its main sheet.
+- The **volunteer chart** is the chart that SHIBA volunteers made. `final_chart.csv` holds its main sheet.
 
 ## The example cell
 
@@ -153,7 +153,7 @@ The quotes of a CMS fact name fields, not document text. So a value that comes f
 
 ## 5. Claude reads facts from the PDFs
 
-For each document and each benefit group, such as ambulance, the pipeline sends one prompt to Claude. This Claude is the **reader**. The prompt holds:
+For each document and each benefit group, such as ambulance, the pipeline sends one prompt to Claude, the **reader**. The prompt holds:
 
 - the task and the rules for quoting,
 - the words each field of a fact may use,
@@ -220,7 +220,7 @@ The same prompt for the 188-page EOC got five facts, including:
  "quotes": ["In-Network: Emergency Ambulance $325 copayment per date of service regardless of the number of trips – Ground Ambulance"]}
 ```
 
-The pipeline saves every answer under a hash of its model, effort and prompt. A rerun with the same prompts uses the saved answers again and calls no model. R2 keeps the saved answers as packs, and `lock.json` pins the packs. `pipeline/store.py` copies them into `answers/`. `answers/e920fcee050a431f.json` holds the SB answer above:
+The pipeline saves every answer under a hash of its model, effort and prompt. A rerun with the same prompts reuses the saved answers and calls no model. R2 keeps the saved answers as packs, and `lock.json` pins the packs. `pipeline/store.py` copies them into `answers/`. `answers/e920fcee050a431f.json` holds the SB answer above:
 
 ```json
 {"model": "claude-opus-5-5", "effort": "high", "task": "ce13e925c0384896.md",
@@ -228,7 +228,7 @@ The pipeline saves every answer under a hash of its model, effort and prompt. A 
  "usage": {"input_tokens": 3479, "output_tokens": 954}}
 ```
 
-The reader misses some facts. Some plans have values with missing parts. For a few of these plans, a second prompt lists the facts that the reader found. It asks for the missing facts.
+The reader misses some facts. For a few plans with incomplete values, a second prompt lists the facts that the reader found and asks for the missing facts.
 
 ## 6. Code and Claude check each fact
 
@@ -268,7 +268,7 @@ The verifier also rejects real facts it doubts. It rejected the SB's worldwide a
 
 The EOC's worldwide fact, which says `supplemental`, passed.
 
-**A reviewer** (Claude Opus, high effort) checks facts last. Code runs the rules of step 7 on the verified facts. Then the reviewer checks each fact that a value would cite, with one fact in each prompt. A rerun uses the saved answers again.
+**A reviewer** (Claude Opus, high effort) checks facts last. Code runs the rules of step 7 on the verified facts. Then the reviewer checks each fact that a value would cite, with one fact in each prompt. A rerun reuses the saved answers.
 
 The reviewer rejects some facts that the pipeline keeps, mostly because of how a value shows them. `machine/kept_rejected.csv` lists these facts. The list can only get shorter. A real rejection, from another plan:
 
@@ -341,7 +341,7 @@ Since present 37, the rules also write a `contradiction` note in some main cells
 
 Some values need an explanation that no rule gives. In `pipeline/notes.py`, Claude Opus reads a cell and the pages that the cell cites. Then it writes one note or no note to `generated/notes.csv`. Version 3 reads 24 cells. The pipeline keeps a note only if its quote is on its page.
 
-A **note** explains a cell to volunteers. The site shows Claude's note only if no caveat from a rule and no comment from a Claude session explains the cell. A `caveat`, in lavender, gives a known detail that the value leaves out. A `question`, in yellow, points to something that the documents do not make clear. A `contradiction`, in orange, is for a cell where the volunteer chart and the documents disagree. It says what each one shows. `generated/notes.csv`, selected columns:
+A **note** explains a cell to volunteers. The site shows Claude's note only if no caveat from a rule and no comment from a Claude session explains the cell. A `caveat`, in lavender, gives a confirmed detail that the value leaves out. A `question`, in yellow, points to something that the documents do not make clear. A `contradiction`, in orange, is for a cell where the volunteer chart and the documents disagree. It says what each one shows. `generated/notes.csv`, selected columns:
 
 ```
 sheet,plan_id,column,kind,comment,pdf_page,quote
@@ -349,7 +349,7 @@ main,H2923-009-0,I_outpatient_surgery,caveat,"EOC page 95 lists ASC surgery as t
 dvha,H2923-009-0,I_alt_care_otc_travel,caveat,"EOC page 70 says the $25,000 limit on care outside the U.S. is per lifetime, not per year. …",70,"up to $25,000 per lifetime"
 ```
 
-The notes step never sees the volunteer chart. So where the volunteer chart of the DVHA sheet is different from the documents, a Claude session writes the note in `comments.csv`. The cell shows this note before any caveat. The `cell` column of each comment holds the value that the comment explains. If the cell shows a different value, a test fails. `note_facts.csv` lists the cited facts of the cell that each comment is about.
+The notes step never sees the volunteer chart. So where the DVHA part of the volunteer chart is different from the documents, a Claude session writes the note in `comments.csv`. The cell shows this note before any caveat. The `cell` column of each comment holds the value that the comment explains. If the cell shows a different value, a test fails. `note_facts.csv` lists the cited facts of the cell that each comment is about.
 
 ## 9. Publish
 
@@ -363,5 +363,5 @@ The `pdxplans` Cloudflare Worker serves the site at [pdxplans.org](https://pdxpl
   1. The new version merges, but `steps.json` does not pin it.
   2. The Pipeline workflow runs the new version on main and uploads a pack of the new answers. Then it pushes a branch whose `lock.json` names the pack, such as `pipeline/2027-41966948424`.
   3. A pull request from that branch pins the version.
-- **Built tables.** Git keeps the inputs, the rules and `lock.json`, which pins the packs of saved answers in R2. Git does not keep the tables that the steps write. `pipeline/tables.py` builds these tables again from the files in git, in about 2 minutes, with no API access. These tables are the CMS tables, `documents.csv`, `document_facts.csv`, the sheets, `presented.csv` and `caveats.csv`. Each main build loads all of them into D1, and the site's Tables view shows them. "How it's made" links to each D1 table there.
+- **Built tables.** Git keeps the inputs, the rules and `lock.json`, which pins the packs of saved answers in R2. Git does not keep the tables that `pipeline/tables.py` builds: the CMS tables, `documents.csv`, `document_facts.csv`, the sheets, `presented.csv` and `caveats.csv`. It builds them from the files in git in about 2 minutes, with no API access. Each main build loads all of them into D1, and the site's Tables view shows them. "How it's made" links to each D1 table there.
 - **Pull request checks.** `reproduce` runs the pipeline again from R2 and the saved answers, with no API access. Then it runs the checks on the data that it built. Its summary lists each sheet cell that the pull request changes. `build` runs the code tests, which see no built data. It also builds the site and opens each linked PDF.
